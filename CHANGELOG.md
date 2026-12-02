@@ -1,5 +1,11 @@
 # Offizielle Versionshinweise · Beta Radar
 
+## 1.2
+
+- **Native Liquid-Glass-Tabbar:** Die bisherige eigene Leiste wurde durch Apples iOS-Tabbar ersetzt. Sie wird beim Scrollen automatisch kleiner.
+- **Kompaktere Bedienung:** Kleine Join-Knöpfe, schlanke Filter und ein kleinerer Kopfbereich. Keine Glasverzierung über die ganze Breite der unteren Aktionsbereiche.
+- **Unverändert:** 662 öffentliche Beta-Einladungen, App-Infos, Hintergrundbilder, Interessen und Merkliste.
+
 ## 1.1
 
 - **Neuer Look:** Drei eigens erstellte Hintergrundmotive wechseln zwischen „Für dich“, „Entdecken“ und „Merkliste“. Die Navigation und die Join-Aktion verwenden das native Liquid Glass von SwiftUI.

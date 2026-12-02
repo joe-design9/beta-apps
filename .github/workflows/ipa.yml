@@ -23,6 +23,7 @@ jobs:
           if-no-files-found: error
       - name: Launch app and capture iPhone screens
         continue-on-error: true
+        timeout-minutes: 5
         run: ./scripts/simulator-smoke.sh
       - uses: actions/upload-artifact@v4
         if: hashFiles('screenshots/*.png') != ''

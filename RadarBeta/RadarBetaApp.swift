@@ -128,9 +128,6 @@ struct RadarHome: View {
     @AppStorage("radar.topics") private var storedTopics = ""
     @AppStorage("radar.bookmarks") private var storedBookmarks = ""
     @AppStorage("radar.seenRelease") private var seenRelease = ""
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Namespace private var navigationMotion
     @State private var showRelease = false
     @State private var selectedInvitation: Invitation?
     @State private var section: Section = .matches
@@ -144,16 +141,16 @@ struct RadarHome: View {
     private var interests: Set<String> { Set(storedTopics.split(separator: ",").map(String.init)) }
     private var bookmarks: Set<String> { Set(storedBookmarks.split(separator: ",").map(String.init)) }
     private var entries: [Invitation] { catalog?.entries ?? [] }
-    private var visible: [Invitation] {
+    private func visible(for tab: Section) -> [Invitation] {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let result = entries.filter { item in
-            if section == .saved && !bookmarks.contains(item.id) { return false }
-            if let topic, !item.categories.contains(topic.rawValue) { return false }
+            if tab == .saved && !bookmarks.contains(item.id) { return false }
+            if tab == .explore, let topic, !item.categories.contains(topic.rawValue) { return false }
             return q.isEmpty || item.name.localizedStandardContains(q)
                 || (item.summary?.localizedStandardContains(q) ?? false)
                 || item.categories.contains { (Topic(rawValue: $0)?.name ?? "").localizedStandardContains(q) }
         }
-        if section == .matches && !interests.isEmpty {
+        if tab == .matches && !interests.isEmpty {
             return result.filter { overlap($0) > 0 }.sorted {
                 let left = overlap($0), right = overlap($1)
                 return left == right ? $0.name.localizedStandardCompare($1.name) == .orderedAscending : left > right
@@ -166,7 +163,7 @@ struct RadarHome: View {
     var body: some View {
         Group {
             if onboarded {
-                dashboard
+                nativeTabs
             } else {
                 InterestPicker(initial: [], firstRun: true) { selection in
                     saveTopics(selection)
@@ -175,6 +172,17 @@ struct RadarHome: View {
             }
         }
         .tint(RadarPalette.lime)
+        .sheet(isPresented: $editing) {
+            InterestPicker(initial: interests, firstRun: false) {
+                saveTopics($0)
+                editing = false
+            }
+        }
+        .sheet(isPresented: $info) { about }
+        .sheet(item: $selectedInvitation) { item in
+            InvitationDetail(item: item, saved: bookmarks.contains(item.id),
+                             toggleSave: { toggleBookmark(item) })
+        }
         .sheet(isPresented: $showRelease, onDismiss: { seenRelease = RadarRelease.version }) {
             ReleaseView()
         }
@@ -189,18 +197,35 @@ struct RadarHome: View {
         }
     }
 
-    private var dashboard: some View {
-        let results = visible
+    private var nativeTabs: some View {
+        TabView(selection: $section) {
+            Tab("Für dich", systemImage: "sparkles", value: Section.matches) {
+                dashboard(for: .matches)
+            }
+            Tab("Entdecken", systemImage: "dot.radiowaves.left.and.right", value: Section.explore) {
+                dashboard(for: .explore)
+            }
+            Tab("Merkliste", systemImage: "bookmark", value: Section.saved) {
+                dashboard(for: .saved)
+            }
+        }
+        .tabBarMinimizeBehavior(.onScrollDown)
+        .onChange(of: section) {
+            query = ""
+            topic = nil
+        }
+    }
+
+    private func dashboard(for tab: Section) -> some View {
+        let results = visible(for: tab)
         let savedIDs = bookmarks
         return NavigationStack {
             ZStack {
-                RadarBackdrop(artwork: section.artwork)
-                    .id(section.artwork)
-                    .transition(.opacity)
+                RadarBackdrop(artwork: tab.artwork)
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 15) {
-                        hero
-                        if section == .explore { categoryRail }
+                        hero(for: tab)
+                        if tab == .explore { categoryRail }
                         Text("\(results.count) \(results.count == 1 ? "Beta" : "Betas")")
                             .font(.subheadline.monospaced().weight(.medium))
                             .foregroundStyle(.secondary)
@@ -212,7 +237,7 @@ struct RadarHome: View {
                             ProgressView("Katalog wird geladen")
                                 .frame(maxWidth: .infinity)
                         } else if results.isEmpty {
-                            empty
+                            empty(for: tab)
                         } else {
                             ForEach(results) { item in
                                 RadarRow(item: item, saved: savedIDs.contains(item.id),
@@ -238,32 +263,19 @@ struct RadarHome: View {
                     Button("Interessen ändern", systemImage: "slider.horizontal.3") { editing = true }
                 }
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) { navRail }
-            .sheet(isPresented: $editing) {
-                InterestPicker(initial: interests, firstRun: false) {
-                    saveTopics($0)
-                    editing = false
-                }
-            }
-            .sheet(isPresented: $info) { about }
-            .sheet(item: $selectedInvitation) { item in
-                InvitationDetail(item: item, saved: bookmarks.contains(item.id),
-                                 toggleSave: { toggleBookmark(item) })
-            }
         }
     }
 
-    private var hero: some View {
+    private func hero(for tab: Section) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Label("BETA RADAR  /  TESTFLIGHT", systemImage: "antenna.radiowaves.left.and.right")
                 .font(.caption2.monospaced().weight(.bold))
                 .tracking(1.7)
                 .foregroundStyle(RadarPalette.lime)
-            Spacer(minLength: 18)
-            Text(section.rawValue)
-                .font(.system(.largeTitle, design: .rounded, weight: .heavy))
+            Text(tab.rawValue)
+                .font(.system(.title, design: .rounded, weight: .heavy))
                 .accessibilityAddTraits(.isHeader)
-            Text(heroSubtitle)
+            Text(heroSubtitle(for: tab))
                 .font(.subheadline)
                 .foregroundStyle(RadarPalette.soft)
                 .fixedSize(horizontal: false, vertical: true)
@@ -274,11 +286,11 @@ struct RadarHome: View {
                     .foregroundStyle(.white.opacity(0.90))
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 180, alignment: .leading)
-        .padding(22)
+        .frame(maxWidth: .infinity, minHeight: 100, alignment: .leading)
+        .padding(16)
         .background {
             GeometryReader { geo in
-                Image(section.artwork).resizable().scaledToFill()
+                Image(tab.artwork).resizable().scaledToFill()
                     .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
                     .clipped()
             }
@@ -290,8 +302,8 @@ struct RadarHome: View {
         .clipShape(RoundedRectangle(cornerRadius: 30))
     }
 
-    private var heroSubtitle: String {
-        switch section {
+    private func heroSubtitle(for tab: Section) -> String {
+        switch tab {
         case .matches: interests.isEmpty ? "Öffentliche Einladungen für dein iPhone." : "Betas passend zu deinen Interessen."
         case .explore: "Entdecke den ganzen Katalog oder filtere nach einem Thema."
         case .saved: "Deine gemerkten Einladungen an einem Ort."
@@ -300,75 +312,43 @@ struct RadarHome: View {
 
     private var categoryRail: some View {
         ScrollView(.horizontal) {
-            GlassEffectContainer(spacing: 5) {
-                HStack(spacing: 9) {
-                    categoryButton("Alle", icon: "square.grid.2x2", value: nil)
-                    ForEach(Topic.allCases) { group in
-                        categoryButton(group.name, icon: group.icon, value: group)
-                    }
+            HStack(spacing: 8) {
+                categoryButton("Alle", icon: "square.grid.2x2", value: nil)
+                ForEach(Topic.allCases) { group in
+                    categoryButton(group.name, icon: group.icon, value: group)
                 }
-                .padding(.vertical, 5)
             }
+            .padding(.vertical, 4)
         }
         .scrollIndicators(.hidden)
     }
 
+    @ViewBuilder
     private func categoryButton(_ name: String, icon: String, value: Topic?) -> some View {
-        Button {
-            topic = value
-        } label: {
-            Label(name, systemImage: icon)
-                .font(.subheadline.weight(.semibold))
-                .padding(.horizontal, 12).padding(.vertical, 9)
-                .foregroundStyle(topic == value ? RadarPalette.lime : Color.primary)
-        }
-        .buttonStyle(.plain)
-        .glassEffect(.regular.tint((topic == value ? RadarPalette.lime : Color.white).opacity(0.13)).interactive(), in: Capsule())
-        .accessibilityAddTraits(topic == value ? .isSelected : [])
-    }
-
-    private var navRail: some View {
-        GlassEffectContainer(spacing: 8) {
-            HStack(spacing: 5) {
-                ForEach(Section.allCases) { item in
-                    Button {
-                        guard section != item else { return }
-                        withAnimation(reduceMotion ? nil : .spring(response: 0.46, dampingFraction: 0.84)) {
-                            topic = nil; query = ""; section = item
-                        }
-                    } label: {
-                        VStack(spacing: 4) {
-                            Image(systemName: item.icon).font(.body.weight(.semibold))
-                            Text(item.rawValue).font(.caption2.weight(.semibold)).lineLimit(1)
-                        }
-                        .foregroundStyle(section == item ? RadarPalette.lime : .white)
-                        .padding(.vertical, 9)
-                        .frame(maxWidth: .infinity, minHeight: 46)
-                        .contentShape(Rectangle())
-                        .background {
-                            if item == section {
-                                Capsule().fill(RadarPalette.lime.opacity(0.21))
-                                    .matchedGeometryEffect(id: "radar-selection", in: navigationMotion)
-                            }
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(section == item ? .isSelected : [])
-                }
+        if topic == value {
+            Button { topic = nil } label: {
+                Label(name, systemImage: icon)
+                    .font(.caption.weight(.semibold))
             }
-            .padding(5)
-            .glassEffect(reduceTransparency ? .regular : .clear, in: Capsule())
+            .buttonStyle(.glass)
+            .controlSize(.small)
+            .accessibilityAddTraits(.isSelected)
+        } else {
+            Button { topic = value } label: {
+                Label(name, systemImage: icon)
+                    .font(.caption.weight(.medium))
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
         }
-        .padding(.horizontal, 19)
-        .padding(.bottom, 7)
     }
 
-    private var empty: some View {
+    private func empty(for tab: Section) -> some View {
         ContentUnavailableView {
-            Label(section == .saved && bookmarks.isEmpty ? "Noch nichts gemerkt" : "Keine Treffer",
-                  systemImage: section == .saved ? "bookmark" : "magnifyingglass")
+            Label(tab == .saved && bookmarks.isEmpty ? "Noch nichts gemerkt" : "Keine Treffer",
+                  systemImage: tab == .saved ? "bookmark" : "magnifyingglass")
         } description: {
-            Text(section == .saved && bookmarks.isEmpty
+            Text(tab == .saved && bookmarks.isEmpty
                  ? "Tippe bei einer Beta auf das Lesezeichen."
                  : "Probier einen anderen Suchbegriff oder öffne den ganzen Katalog.")
         } actions: {
@@ -491,8 +471,11 @@ private struct RadarRow: View {
                 .foregroundStyle(RadarPalette.soft)
                 .lineLimit(3, reservesSpace: false)
             HStack(spacing: 8) {
-                Button("Details", systemImage: "ellipsis") { openDetail() }
-                    .buttonStyle(.glass)
+                Button("Details", systemImage: "chevron.right") { openDetail() }
+                    .buttonStyle(.plain)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(RadarPalette.soft)
+                    .frame(minHeight: 36)
                 Spacer(minLength: 0)
                 JoinButton(item: item)
             }
@@ -530,11 +513,10 @@ private struct JoinButton: View {
                     openURL(direct) { opened in if !opened { openFallback(page) } }
                 } else { openFallback(page) }
             } label: {
-                Label("Join", systemImage: "arrow.up.right").font(.subheadline.weight(.bold))
-                    .padding(.horizontal, 4)
+                Label("Join", systemImage: "arrow.up.right").font(.callout.weight(.semibold))
             }
-            .buttonStyle(.glassProminent)
-            .tint(RadarPalette.lime)
+            .buttonStyle(.glass)
+            .controlSize(.small)
             .accessibilityLabel("Join: \(item.name) in TestFlight öffnen")
             .alert("Einladung konnte nicht geöffnet werden", isPresented: $cannotOpen) {
                 Button("OK", role: .cancel) {}
@@ -603,8 +585,7 @@ private struct InterestPicker: View {
                     Image(systemName: "dot.radiowaves.left.and.right")
                         .font(.system(size: 44, weight: .semibold))
                         .foregroundStyle(RadarPalette.lime)
-                        .frame(width: 88, height: 88)
-                        .glassEffect(.regular.tint(RadarPalette.lime.opacity(0.16)), in: Circle())
+                        .frame(width: 60, height: 60)
                         .accessibilityHidden(true)
                     Text(firstRun ? "Dein Beta Radar" : "Deine Interessen")
                         .font(.system(.largeTitle, design: .rounded, weight: .heavy))
@@ -635,8 +616,8 @@ private struct InterestPicker: View {
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .glassEffect(.regular.tint((active ? topic.tint : Color.white).opacity(active ? 0.21 : 0.06)).interactive(),
-                                         in: RoundedRectangle(cornerRadius: 18))
+                            .background(active ? topic.tint.opacity(0.16) : .white.opacity(0.075),
+                                        in: RoundedRectangle(cornerRadius: 16))
                             .accessibilityAddTraits(active ? .isSelected : [])
                         }
                     }
@@ -650,7 +631,7 @@ private struct InterestPicker: View {
                     } label: {
                         Text(firstRun ? (selected.isEmpty ? "Alle Betas ansehen" : "Radar starten") : "Speichern")
                             .font(.headline)
-                            .frame(maxWidth: .infinity, minHeight: 34)
+                            .padding(.horizontal, 5)
                     }
                     .buttonStyle(.glassProminent)
                     .tint(RadarPalette.lime)
@@ -660,8 +641,7 @@ private struct InterestPicker: View {
                     }
                 }
                 .padding(.horizontal, 20).padding(.vertical, 8)
-                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24))
-                .padding(.horizontal, 12)
+                .background(.bar)
                 .padding(.bottom, 6)
             }
         }
@@ -695,12 +675,11 @@ private struct RadarBackdrop: View {
 }
 
 private enum RadarRelease {
-    static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.1"
+    static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.2"
     static let notes: [(icon: String, title: String, subtitle: String)] = [
-        ("sparkles.rectangle.stack", "Ein neuer Look", "Drei eigene Hintergrundbilder, schwebende Navigation und interaktive Bedienelemente mit Liquid Glass."),
-        ("app.dashed", "Betas mit mehr Infos", "App-Icons und Beschreibungen, wo Entwickler sie öffentlich bereitstellen. Tippe auf Details für den verfügbaren Entwicklertext."),
-        ("dot.radiowaves.left.and.right", "Mehr zu entdecken", "Der Katalog wurde erweitert. Suche jetzt auch in den Beschreibungen."),
-        ("note.text", "Versionshinweise", "Diese Übersicht erscheint einmal pro Version. Du findest sie später unter „Über Beta Radar“.")
+        ("rectangle.bottomthird.inset.filled", "Apples native Tabbar", "Die selbst gebaute Glasleiste ist weg. Die iOS-Tabbar passt sich an und schrumpft beim Scrollen."),
+        ("button.roundedtop.horizontal", "Weniger Glas, mehr Platz", "Kleine Join-Buttons, schmalere Themenfilter und ein kompakterer Kopfbereich."),
+        ("square.stack.3d.up", "Dein Katalog bleibt", "Alle 662 Beta-Einladungen, Icons, gespeicherten Apps und Interessen bleiben erhalten.")
     ]
 }
 
@@ -742,7 +721,7 @@ private struct ReleaseView: View {
                 Button {
                     dismiss()
                 } label: {
-                    Text("Alles klar").font(.headline).frame(maxWidth: .infinity, minHeight: 36)
+                    Text("Alles klar").font(.callout.weight(.semibold))
                 }
                 .buttonStyle(.glassProminent)
                 .tint(RadarPalette.lime)
