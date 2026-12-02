@@ -1,13 +1,15 @@
 # Beta Radar 🧪
 
-Eigenständige native iPhone-App für öffentliche TestFlight-Einladungen. Kein Apple- oder Playtest-Vault-Projekt und kein Konto in Beta Radar nötig.
+Eigenständige native iPhone-App für öffentliche TestFlight-Einladungen. Unabhängig von Apple und Playtest Vault. Kein Konto in Beta Radar nötig.
 
 - **Beim ersten Start:** Interessen aus 15 Themen auswählen oder direkt alle Betas ansehen.
 - **Für dich:** nach Treffern mit deinen Interessen sortierte Empfehlungen.
 - **Entdecken:** alle Einladungen mit Themenfiltern und Suche.
+- **App-Details:** Offizielle App-Icons und öffentliche Beschreibungen, soweit verfügbar.
+- **Was ist neu?:** [Offizielle Versionshinweise](CHANGELOG.md) erscheinen beim ersten Start pro Version.
 - **Merkliste:** lokal gespeicherte Favoriten.
 - **Join:** öffnet die offizielle Apple-Einladung für TestFlight. Apple entscheidet über verfügbare Plätze und Berechtigung. Der Katalog ist ein Offline-Snapshot, keine Live-Verfügbarkeitsanzeige.
-- **Design:** echtes SwiftUI Liquid Glass, Dark Mode, eigenes Radar-Icon. iOS 26 oder neuer.
+- **Design:** echtes SwiftUI Liquid Glass, Dark Mode, eigenes Radar-Icon und drei originale Hintergrundbilder. iOS 26 oder neuer.
 
 ## Auf einem iPhone starten
 
@@ -23,7 +25,7 @@ Für eine verteilbare IPA in Xcode **Product → Archive** wählen und die passe
 
 ## Katalog
 
-`python3 scripts/catalog.py` aktualisiert das mitgelieferte JSON. Der Import sammelt öffentliche iOS-Links aus der MIT-lizenzierten [Awesome Testflight App List](https://github.com/pluwen/awesome-testflight-link), prüft die Einladungsseiten direkt bei Apple und ordnet sie Themen zu. Die Lizenz für die Datenquelle liegt als CATALOG-SOURCE-LICENSE.txt bei. Apple-Plätze und Geräteanforderungen können sich nach dem Check ändern. `python3 scripts/catalog.py --check` prüft das JSON ohne Internetzugriff.
+`python3 scripts/catalog.py` aktualisiert das mitgelieferte JSON. Der Import sammelt öffentliche iOS-Links aus der MIT-lizenzierten [Awesome Testflight App List](https://github.com/pluwen/awesome-testflight-link), und dem MIT-lizenzierten [testflighty](https://github.com/manhnh97/testflighty), prüft die Einladungsseiten direkt bei Apple und ordnet sie Themen zu. App-Icons werden vom Apple-CDN geladen; ohne Bild oder bei Netzwerkfehler zeigt die App ein Kategoriesymbol. Die Lizenz für die Datenquelle liegt als CATALOG-SOURCE-LICENSE.txt bei. Apple-Plätze und Geräteanforderungen können sich nach dem Check ändern. `python3 scripts/catalog.py --check` prüft das JSON ohne Internetzugriff.
 
 ## Smoke-Test auf iOS
 

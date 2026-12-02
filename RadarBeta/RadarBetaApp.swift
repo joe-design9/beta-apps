@@ -15,6 +15,22 @@ struct Invitation: Codable, Identifiable, Hashable {
     let id: String
     let name: String
     let categories: [String]
+    let iconURL: String?
+    let summary: String?
+    let releaseNotes: String?
+
+    var safeIconURL: URL? {
+        guard let iconURL, let url = URL(string: iconURL), url.scheme == "https",
+              let host = url.host, host == "mzstatic.com" || host.hasSuffix(".mzstatic.com"),
+              url.user == nil, url.password == nil, url.port == nil else { return nil }
+        return url
+    }
+
+    var descriptionText: String {
+        guard let summary, !summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        else { return "Für diese Beta ist keine öffentliche App-Beschreibung hinterlegt." }
+        return summary
+    }
     var joinURL: URL? {
         guard id.range(of: "^[A-Za-z0-9]{8}$", options: .regularExpression) != nil else { return nil }
         return URL(string: "https://testflight.apple.com/join/" + id)
@@ -92,6 +108,13 @@ struct RadarHome: View {
     private enum Section: String, CaseIterable, Identifiable {
         case matches = "Für dich", explore = "Entdecken", saved = "Merkliste"
         var id: Self { self }
+        var artwork: String {
+            switch self {
+            case .matches: "AtlasAurora"
+            case .explore: "AtlasEmber"
+            case .saved: "AtlasMint"
+            }
+        }
         var icon: String {
             switch self {
             case .matches: "sparkles"
@@ -104,6 +127,12 @@ struct RadarHome: View {
     @AppStorage("radar.onboarded") private var onboarded = false
     @AppStorage("radar.topics") private var storedTopics = ""
     @AppStorage("radar.bookmarks") private var storedBookmarks = ""
+    @AppStorage("radar.seenRelease") private var seenRelease = ""
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Namespace private var navigationMotion
+    @State private var showRelease = false
+    @State private var selectedInvitation: Invitation?
     @State private var section: Section = .matches
     @State private var query = ""
     @State private var topic: Topic?
@@ -121,6 +150,7 @@ struct RadarHome: View {
             if section == .saved && !bookmarks.contains(item.id) { return false }
             if let topic, !item.categories.contains(topic.rawValue) { return false }
             return q.isEmpty || item.name.localizedStandardContains(q)
+                || (item.summary?.localizedStandardContains(q) ?? false)
                 || item.categories.contains { (Topic(rawValue: $0)?.name ?? "").localizedStandardContains(q) }
         }
         if section == .matches && !interests.isEmpty {
@@ -145,7 +175,11 @@ struct RadarHome: View {
             }
         }
         .tint(RadarPalette.lime)
+        .sheet(isPresented: $showRelease, onDismiss: { seenRelease = RadarRelease.version }) {
+            ReleaseView()
+        }
         .task {
+            if seenRelease != RadarRelease.version { showRelease = true }
             do {
                 catalog = try Catalog.bundled()
                 loadFailed = false
@@ -156,14 +190,18 @@ struct RadarHome: View {
     }
 
     private var dashboard: some View {
-        NavigationStack {
+        let results = visible
+        let savedIDs = bookmarks
+        return NavigationStack {
             ZStack {
-                RadarBackdrop()
+                RadarBackdrop(artwork: section.artwork)
+                    .id(section.artwork)
+                    .transition(.opacity)
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 15) {
                         hero
                         if section == .explore { categoryRail }
-                        Text("\(visible.count) \(visible.count == 1 ? "Beta" : "Betas")")
+                        Text("\(results.count) \(results.count == 1 ? "Beta" : "Betas")")
                             .font(.subheadline.monospaced().weight(.medium))
                             .foregroundStyle(.secondary)
                             .accessibilityAddTraits(.isHeader)
@@ -173,15 +211,13 @@ struct RadarHome: View {
                         } else if catalog == nil {
                             ProgressView("Katalog wird geladen")
                                 .frame(maxWidth: .infinity)
-                        } else if visible.isEmpty {
+                        } else if results.isEmpty {
                             empty
                         } else {
-                            ForEach(visible) { item in
-                                RadarRow(item: item, saved: bookmarks.contains(item.id)) {
-                                    var updated = bookmarks
-                                    if updated.remove(item.id) == nil { updated.insert(item.id) }
-                                    storedBookmarks = updated.sorted().joined(separator: ",")
-                                }
+                            ForEach(results) { item in
+                                RadarRow(item: item, saved: savedIDs.contains(item.id),
+                                         openDetail: { selectedInvitation = item },
+                                         toggleSave: { toggleBookmark(item) })
                             }
                         }
                     }
@@ -210,34 +246,48 @@ struct RadarHome: View {
                 }
             }
             .sheet(isPresented: $info) { about }
+            .sheet(item: $selectedInvitation) { item in
+                InvitationDetail(item: item, saved: bookmarks.contains(item.id),
+                                 toggleSave: { toggleBookmark(item) })
+            }
         }
     }
 
     private var hero: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label("ÖFFENTLICHE BETAS", systemImage: "antenna.radiowaves.left.and.right")
-                .font(.caption.monospaced().weight(.semibold))
+            Label("BETA RADAR  /  TESTFLIGHT", systemImage: "antenna.radiowaves.left.and.right")
+                .font(.caption2.monospaced().weight(.bold))
                 .tracking(1.7)
                 .foregroundStyle(RadarPalette.lime)
+            Spacer(minLength: 18)
             Text(section.rawValue)
                 .font(.system(.largeTitle, design: .rounded, weight: .heavy))
                 .accessibilityAddTraits(.isHeader)
             Text(heroSubtitle)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(RadarPalette.soft)
                 .fixedSize(horizontal: false, vertical: true)
+            if let catalog {
+                Label("\(catalog.entries.count) Beta-Einladungen im Katalog", systemImage: "square.stack.3d.up")
+                    .font(.caption.weight(.semibold))
+                    .padding(.top, 3)
+                    .foregroundStyle(.white.opacity(0.90))
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 180, alignment: .leading)
         .padding(22)
-        .background(alignment: .trailing) {
-            Image(systemName: "scope")
-                .font(.system(size: 106, weight: .ultraLight))
-                .foregroundStyle(RadarPalette.lime.opacity(0.13))
-                .rotationEffect(.degrees(-13))
-                .padding(.trailing, 10)
-                .accessibilityHidden(true)
+        .background {
+            GeometryReader { geo in
+                Image(section.artwork).resizable().scaledToFill()
+                    .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+                    .clipped()
+            }
         }
-        .glassEffect(.regular.tint(RadarPalette.lime.opacity(0.11)), in: RoundedRectangle(cornerRadius: 28))
+        .overlay {
+            RoundedRectangle(cornerRadius: 30).strokeBorder(.white.opacity(0.20))
+                .allowsHitTesting(false)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 30))
     }
 
     private var heroSubtitle: String {
@@ -250,13 +300,15 @@ struct RadarHome: View {
 
     private var categoryRail: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                categoryButton("Alle", icon: "square.grid.2x2", value: nil)
-                ForEach(Topic.allCases) { group in
-                    categoryButton(group.name, icon: group.icon, value: group)
+            GlassEffectContainer(spacing: 5) {
+                HStack(spacing: 9) {
+                    categoryButton("Alle", icon: "square.grid.2x2", value: nil)
+                    ForEach(Topic.allCases) { group in
+                        categoryButton(group.name, icon: group.icon, value: group)
+                    }
                 }
+                .padding(.vertical, 5)
             }
-            .padding(.vertical, 4)
         }
         .scrollIndicators(.hidden)
     }
@@ -276,28 +328,39 @@ struct RadarHome: View {
     }
 
     private var navRail: some View {
-        HStack(spacing: 4) {
-            ForEach(Section.allCases) { item in
-                Button {
-                    if section != item { topic = nil; query = ""; section = item }
-                } label: {
-                    VStack(spacing: 4) {
-                        Image(systemName: item.icon).font(.body.weight(.semibold))
-                        Text(item.rawValue).font(.caption2.weight(.semibold))
+        GlassEffectContainer(spacing: 8) {
+            HStack(spacing: 5) {
+                ForEach(Section.allCases) { item in
+                    Button {
+                        guard section != item else { return }
+                        withAnimation(reduceMotion ? nil : .spring(response: 0.46, dampingFraction: 0.84)) {
+                            topic = nil; query = ""; section = item
+                        }
+                    } label: {
+                        VStack(spacing: 4) {
+                            Image(systemName: item.icon).font(.body.weight(.semibold))
+                            Text(item.rawValue).font(.caption2.weight(.semibold)).lineLimit(1)
+                        }
+                        .foregroundStyle(section == item ? RadarPalette.lime : .white)
+                        .padding(.vertical, 9)
+                        .frame(maxWidth: .infinity, minHeight: 46)
+                        .contentShape(Rectangle())
+                        .background {
+                            if item == section {
+                                Capsule().fill(RadarPalette.lime.opacity(0.21))
+                                    .matchedGeometryEffect(id: "radar-selection", in: navigationMotion)
+                            }
+                        }
                     }
-                    .foregroundStyle(section == item ? RadarPalette.lime : Color.secondary)
-                    .padding(.vertical, 9)
-                    .frame(maxWidth: .infinity)
-                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(section == item ? .isSelected : [])
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(section == item ? .isSelected : [])
             }
+            .padding(5)
+            .glassEffect(reduceTransparency ? .regular : .clear, in: Capsule())
         }
-        .padding(5)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 28))
         .padding(.horizontal, 19)
-        .padding(.bottom, 6)
+        .padding(.bottom, 7)
     }
 
     private var empty: some View {
@@ -321,6 +384,13 @@ struct RadarHome: View {
                 if let catalog {
                     SectionViewTitle(label: "Katalogstand", subtitle: "\(catalog.checkedAt) · \(catalog.entries.count) Einladungen. Der Katalog ist offline lesbar und wird mit neuen Builds aktualisiert.")
                 }
+                Button("Was ist neu?", systemImage: "sparkles") {
+                    info = false
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(450))
+                        showRelease = true
+                    }
+                }
                 Link("TestFlight im App Store", destination: URL(string: "https://apps.apple.com/app/testflight/id899247664")!)
                 Link("Öffentliche Katalogquelle", destination: URL(string: "https://github.com/pluwen/awesome-testflight-link")!)
                 SectionViewTitle(label: "Privatsphäre", subtitle: "Interessen und Merkliste bleiben auf diesem Gerät. Beta Radar ist unabhängig von Apple.")
@@ -328,6 +398,12 @@ struct RadarHome: View {
             .navigationTitle("Über Beta Radar")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { info = false } } }
         }
+    }
+
+    private func toggleBookmark(_ item: Invitation) {
+        var updated = bookmarks
+        if updated.remove(item.id) == nil { updated.insert(item.id) }
+        storedBookmarks = updated.sorted().joined(separator: ",")
     }
 
     private func saveTopics(_ selection: Set<String>) {
@@ -346,74 +422,164 @@ private struct SectionViewTitle: View {
     }
 }
 
-private struct RadarRow: View {
-    @Environment(\.openURL) private var openURL
-    @State private var cannotOpen = false
+private struct IconTile: View {
     let item: Invitation
-    let saved: Bool
-    let toggleSave: () -> Void
-
-    private var topics: [Topic] { item.categories.compactMap(Topic.init(rawValue:)) }
-    private var primary: Topic { topics.first ?? .other }
-
-    private func openInvitationPage(_ url: URL) {
-        openURL(url) { accepted in
-            if !accepted { cannotOpen = true }
-        }
-    }
+    let size: CGFloat
+    private var topic: Topic { item.categories.first.flatMap(Topic.init(rawValue:)) ?? .other }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: primary.icon)
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(primary.tint)
-                    .frame(width: 46, height: 46)
-                    .background(primary.tint.opacity(0.13), in: RoundedRectangle(cornerRadius: 14))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(item.name).font(.headline)
-                    Text(topics.prefix(2).map(\.name).joined(separator: " · "))
-                        .font(.caption).foregroundStyle(.secondary)
+        Group {
+            if let url = item.safeIconURL {
+                AsyncImage(url: url, transaction: Transaction(animation: .easeIn(duration: 0.18))) { phase in
+                    if let image = phase.image {
+                        image.resizable().scaledToFit()
+                    } else { fallback }
                 }
-                Spacer(minLength: 0)
+            } else { fallback }
+        }
+        .frame(width: size, height: size)
+        .background(topic.tint.opacity(0.16))
+        .clipShape(RoundedRectangle(cornerRadius: size * 0.225))
+        .overlay { RoundedRectangle(cornerRadius: size * 0.225).strokeBorder(.white.opacity(0.22)) }
+        .accessibilityHidden(true)
+    }
+
+    private var fallback: some View {
+        Image(systemName: topic.icon)
+            .font(.system(size: size * 0.38, weight: .semibold))
+            .foregroundStyle(topic.tint)
+            .frame(width: size, height: size)
+    }
+}
+
+private struct RadarRow: View {
+    let item: Invitation
+    let saved: Bool
+    let openDetail: () -> Void
+    let toggleSave: () -> Void
+    private var topics: [Topic] { item.categories.compactMap(Topic.init(rawValue:)) }
+    private var accent: Color { topics.first?.tint ?? RadarPalette.lime }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 12) {
+                Button(action: openDetail) {
+                    HStack(alignment: .center, spacing: 12) {
+                        IconTile(item: item, size: 55)
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(item.name).font(.headline.weight(.bold)).foregroundStyle(.white)
+                            Text(topics.prefix(2).map(\.name).joined(separator: "  ·  "))
+                                .font(.caption.weight(.semibold)).foregroundStyle(accent)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Öffnet die Beta-Details")
                 Button(action: toggleSave) {
                     Image(systemName: saved ? "bookmark.fill" : "bookmark")
-                        .foregroundStyle(saved ? RadarPalette.lime : Color.secondary)
+                        .foregroundStyle(saved ? RadarPalette.lime : RadarPalette.soft)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(saved ? "Aus Merkliste entfernen" : "Auf Merkliste setzen")
             }
-            if let url = item.joinURL {
-                Button {
-                    if let direct = URL(string: "itms-beta://testflight.apple.com/join/" + item.id) {
-                        openURL(direct) { opened in
-                            if !opened { openInvitationPage(url) }
-                        }
-                    } else {
-                        openInvitationPage(url)
-                    }
-                } label: {
-                    Label("Join", systemImage: "arrow.up.right")
-                        .font(.subheadline.weight(.bold))
-                        .frame(maxWidth: .infinity, minHeight: 26)
-                }
-                .buttonStyle(.glass)
-                .accessibilityLabel("Join: \(item.name) in TestFlight öffnen")
-                .alert("Einladung konnte nicht geöffnet werden", isPresented: $cannotOpen) {
-                    Button("OK", role: .cancel) {}
-                } message: {
-                    Text("Prüfe, ob TestFlight installiert ist, oder öffne den Link in Safari.")
-                }
+            Text(item.descriptionText)
+                .font(.subheadline)
+                .foregroundStyle(RadarPalette.soft)
+                .lineLimit(3, reservesSpace: false)
+            HStack(spacing: 8) {
+                Button("Details", systemImage: "ellipsis") { openDetail() }
+                    .buttonStyle(.glass)
+                Spacer(minLength: 0)
+                JoinButton(item: item)
             }
         }
-        .padding(13)
-        .background(Color.white.opacity(0.065), in: RoundedRectangle(cornerRadius: 23))
+        .padding(14)
+        .background {
+            RoundedRectangle(cornerRadius: 24).fill(.ultraThinMaterial)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 24).fill(Color(red: 0.055, green: 0.075, blue: 0.16).opacity(0.55))
+                }
+        }
         .overlay {
-            RoundedRectangle(cornerRadius: 23).strokeBorder(.white.opacity(0.10))
+            RoundedRectangle(cornerRadius: 24).strokeBorder(
+                LinearGradient(colors: [accent.opacity(0.30), .white.opacity(0.09)], startPoint: .topLeading, endPoint: .bottomTrailing))
                 .allowsHitTesting(false)
+        }
+    }
+}
+
+private struct JoinButton: View {
+    @Environment(\.openURL) private var openURL
+    @State private var cannotOpen = false
+    let item: Invitation
+
+    private func openFallback(_ url: URL) {
+        openURL(url) { accepted in
+            if !accepted { cannotOpen = true }
+        }
+    }
+
+    var body: some View {
+        if let page = item.joinURL {
+            Button {
+                if let direct = URL(string: "itms-beta://testflight.apple.com/join/" + item.id) {
+                    openURL(direct) { opened in if !opened { openFallback(page) } }
+                } else { openFallback(page) }
+            } label: {
+                Label("Join", systemImage: "arrow.up.right").font(.subheadline.weight(.bold))
+                    .padding(.horizontal, 4)
+            }
+            .buttonStyle(.glassProminent)
+            .tint(RadarPalette.lime)
+            .accessibilityLabel("Join: \(item.name) in TestFlight öffnen")
+            .alert("Einladung konnte nicht geöffnet werden", isPresented: $cannotOpen) {
+                Button("OK", role: .cancel) {}
+            } message: { Text("Prüfe, ob TestFlight installiert ist, oder öffne den Link in Safari.") }
+        }
+    }
+}
+
+private struct InvitationDetail: View {
+    @Environment(\.dismiss) private var dismiss
+    let item: Invitation
+    let saved: Bool
+    let toggleSave: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                RadarBackdrop(artwork: "AtlasMint")
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        IconTile(item: item, size: 82)
+                        Text(item.name).font(.system(.largeTitle, design: .rounded, weight: .heavy))
+                        HStack(spacing: 10) {
+                            JoinButton(item: item)
+                            Button(saved ? "Gemerkt" : "Merken", systemImage: saved ? "bookmark.fill" : "bookmark", action: toggleSave)
+                                .buttonStyle(.glass)
+                        }
+                        Text("Was kann die App?").font(.title3.bold())
+                        Text(item.descriptionText).font(.body).foregroundStyle(RadarPalette.soft)
+                        if let notes = item.releaseNotes, !notes.isEmpty {
+                            Text("Versionshinweise des Entwicklers").font(.title3.bold())
+                            Text(notes).font(.body).foregroundStyle(RadarPalette.soft)
+                        }
+                        Text("Ob noch Plätze frei sind, zeigt TestFlight.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: 650, alignment: .leading)
+                    .padding(22)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 28))
+                    .padding(18)
+                }
+            }
+            .navigationTitle("Beta-Details")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } } }
         }
     }
 }
@@ -431,7 +597,7 @@ private struct InterestPicker: View {
 
     var body: some View {
         ZStack {
-            RadarBackdrop()
+            RadarBackdrop(artwork: "AtlasMint")
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     Image(systemName: "dot.radiowaves.left.and.right")
@@ -494,24 +660,96 @@ private struct InterestPicker: View {
                     }
                 }
                 .padding(.horizontal, 20).padding(.vertical, 8)
-                .background(.bar)
+                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24))
+                .padding(.horizontal, 12)
+                .padding(.bottom, 6)
             }
         }
     }
 }
 
 private enum RadarPalette {
-    static let lime = Color(red: 0.79, green: 0.99, blue: 0.37)
+    static let lime = Color(red: 0.80, green: 0.98, blue: 0.50)
+    static let soft = Color(red: 0.87, green: 0.90, blue: 0.98)
 }
 
 private struct RadarBackdrop: View {
+    var artwork = "AtlasAurora"
+
     var body: some View {
-        ZStack {
-            Color(red: 0.035, green: 0.047, blue: 0.075)
-            RadialGradient(colors: [Color.indigo.opacity(0.40), .clear], center: .topTrailing, startRadius: 10, endRadius: 410)
-            RadialGradient(colors: [RadarPalette.lime.opacity(0.14), .clear], center: .bottomLeading, startRadius: 16, endRadius: 360)
+        GeometryReader { geo in
+            Image(artwork)
+                .resizable()
+                .scaledToFill()
+                .frame(width: geo.size.width, height: geo.size.height)
+                .clipped()
+                .overlay {
+                    LinearGradient(colors: [.black.opacity(0.26), .clear, .black.opacity(0.43)],
+                                   startPoint: .top, endPoint: .bottom)
+                }
         }
+        .background(.black)
         .ignoresSafeArea()
         .accessibilityHidden(true)
+    }
+}
+
+private enum RadarRelease {
+    static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.1"
+    static let notes: [(icon: String, title: String, subtitle: String)] = [
+        ("sparkles.rectangle.stack", "Ein neuer Look", "Drei eigene Hintergrundbilder, schwebende Navigation und interaktive Bedienelemente mit Liquid Glass."),
+        ("app.dashed", "Betas mit mehr Infos", "App-Icons und Beschreibungen, wo Entwickler sie öffentlich bereitstellen. Tippe auf Details für den verfügbaren Entwicklertext."),
+        ("dot.radiowaves.left.and.right", "Mehr zu entdecken", "Der Katalog wurde erweitert. Suche jetzt auch in den Beschreibungen."),
+        ("note.text", "Versionshinweise", "Diese Übersicht erscheint einmal pro Version. Du findest sie später unter „Über Beta Radar“.")
+    ]
+}
+
+private struct ReleaseView: View {
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        ZStack {
+            RadarBackdrop(artwork: "AtlasEmber")
+            ScrollView {
+                VStack(alignment: .leading, spacing: 17) {
+                    Label("BETA RADAR  /  VERSION \(RadarRelease.version)", systemImage: "sparkles")
+                        .font(.caption2.monospaced().weight(.bold))
+                        .tracking(1.4)
+                        .foregroundStyle(RadarPalette.lime)
+                    Text("Was ist neu?")
+                        .font(.system(.largeTitle, design: .rounded, weight: .heavy))
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Offizielle Versionshinweise zu Beta Radar.")
+                        .font(.subheadline).foregroundStyle(RadarPalette.soft)
+                    ForEach(Array(RadarRelease.notes.indices), id: \.self) { i in
+                        let note = RadarRelease.notes[i]
+                        HStack(alignment: .top, spacing: 13) {
+                            Image(systemName: note.icon).font(.title3).foregroundStyle(RadarPalette.lime)
+                                .frame(width: 29)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(note.title).font(.headline)
+                                Text(note.subtitle).font(.subheadline).foregroundStyle(RadarPalette.soft)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(13)
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
+                    }
+                }
+                .frame(maxWidth: 610, alignment: .leading)
+                .padding(23)
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                Button {
+                    dismiss()
+                } label: {
+                    Text("Alles klar").font(.headline).frame(maxWidth: .infinity, minHeight: 36)
+                }
+                .buttonStyle(.glassProminent)
+                .tint(RadarPalette.lime)
+                .padding(.horizontal, 23)
+                .padding(.vertical, 12)
+            }
+        }
+        .presentationDragIndicator(.visible)
     }
 }

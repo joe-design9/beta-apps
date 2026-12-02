@@ -21,3 +21,11 @@ jobs:
           name: BetaRadar-unsigned-IPA
           path: dist/BetaRadar-unsigned.ipa
           if-no-files-found: error
+      - name: Launch app and capture iPhone screens
+        continue-on-error: true
+        run: ./scripts/simulator-smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('screenshots/*.png') != ''
+        with:
+          name: BetaRadar-iPhone-preview
+          path: screenshots/
