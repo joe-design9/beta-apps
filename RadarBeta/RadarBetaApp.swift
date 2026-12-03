@@ -51,12 +51,13 @@ struct Catalog: Decodable {
 }
 
 enum Topic: String, CaseIterable, Identifiable {
-    case gaming, ai, tools, productivity, photo, audio, social, health, travel, finance, developer, education, reading, lifestyle, other
+    case gaming, agents, ai, tools, productivity, photo, audio, social, health, travel, finance, developer, education, reading, lifestyle, other
 
     var id: String { rawValue }
     var name: String {
         switch self {
         case .gaming: "Games"
+        case .agents: "KI-Agenten"
         case .ai: "KI & Assistenten"
         case .tools: "Tools"
         case .productivity: "Produktivität"
@@ -76,6 +77,7 @@ enum Topic: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .gaming: "gamecontroller.fill"
+        case .agents: "gearshape.2.fill"
         case .ai: "sparkles"
         case .tools: "wrench.and.screwdriver.fill"
         case .productivity: "checkmark.circle.fill"
@@ -95,7 +97,7 @@ enum Topic: String, CaseIterable, Identifiable {
     var tint: Color {
         switch self {
         case .gaming, .developer, .travel: .cyan
-        case .ai, .audio, .reading: .purple
+        case .agents, .ai, .audio, .reading: .purple
         case .tools, .education, .productivity: .mint
         case .photo, .health, .social: .pink
         case .finance, .lifestyle: .orange
@@ -131,10 +133,11 @@ struct RadarHome: View {
     @State private var showRelease = false
     @State private var selectedInvitation: Invitation?
     @State private var section: Section = .matches
-    @State private var query = ""
+    @State private var queries: [Section: String] = [:]
     @State private var topic: Topic?
     @State private var editing = false
     @State private var info = false
+    @State private var showReleaseAfterInfo = false
     @State private var catalog: Catalog?
     @State private var loadFailed = false
 
@@ -142,7 +145,7 @@ struct RadarHome: View {
     private var bookmarks: Set<String> { Set(storedBookmarks.split(separator: ",").map(String.init)) }
     private var entries: [Invitation] { catalog?.entries ?? [] }
     private func visible(for tab: Section) -> [Invitation] {
-        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let q = (queries[tab] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let result = entries.filter { item in
             if tab == .saved && !bookmarks.contains(item.id) { return false }
             if tab == .explore, let topic, !item.categories.contains(topic.rawValue) { return false }
@@ -178,7 +181,12 @@ struct RadarHome: View {
                 editing = false
             }
         }
-        .sheet(isPresented: $info) { about }
+        .sheet(isPresented: $info, onDismiss: {
+            if showReleaseAfterInfo {
+                showReleaseAfterInfo = false
+                showRelease = true
+            }
+        }) { about }
         .sheet(item: $selectedInvitation) { item in
             InvitationDetail(item: item, saved: bookmarks.contains(item.id),
                              toggleSave: { toggleBookmark(item) })
@@ -186,8 +194,10 @@ struct RadarHome: View {
         .sheet(isPresented: $showRelease, onDismiss: { seenRelease = RadarRelease.version }) {
             ReleaseView()
         }
+        .onChange(of: onboarded, initial: true) {
+            if onboarded && seenRelease != RadarRelease.version { showRelease = true }
+        }
         .task {
-            if seenRelease != RadarRelease.version { showRelease = true }
             do {
                 catalog = try Catalog.bundled()
                 loadFailed = false
@@ -210,10 +220,6 @@ struct RadarHome: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
-        .onChange(of: section) {
-            query = ""
-            topic = nil
-        }
     }
 
     private func dashboard(for tab: Section) -> some View {
@@ -250,7 +256,7 @@ struct RadarHome: View {
                     .padding(.top, 8)
                     .padding(.bottom, 22)
                 }
-                .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "App oder Thema suchen")
+                .searchable(text: Binding(get: { queries[tab, default: ""] }, set: { queries[tab] = $0 }), placement: .navigationBarDrawer(displayMode: .always), prompt: "App oder Thema suchen")
                 .scrollDismissesKeyboard(.interactively)
             }
             .navigationTitle("Beta Radar")
@@ -352,7 +358,7 @@ struct RadarHome: View {
                  ? "Tippe bei einer Beta auf das Lesezeichen."
                  : "Probier einen anderen Suchbegriff oder öffne den ganzen Katalog.")
         } actions: {
-            Button("Alles entdecken") { query = ""; topic = nil; section = .explore }
+            Button("Alles entdecken") { queries[.explore] = ""; topic = nil; section = .explore }
                 .buttonStyle(.glass)
         }
     }
@@ -362,14 +368,11 @@ struct RadarHome: View {
             List {
                 SectionViewTitle(label: "TestFlight", subtitle: "Join öffnet Apples öffentliche Einladung. Installation und Teilnahme passieren in TestFlight. Plätze, Teilnahmebedingungen und Verfügbarkeit können sich jederzeit ändern.")
                 if let catalog {
-                    SectionViewTitle(label: "Katalogstand", subtitle: "\(catalog.checkedAt) · \(catalog.entries.count) Einladungen. Der Katalog ist offline lesbar und wird mit neuen Builds aktualisiert.")
+                    SectionViewTitle(label: "Letzte Katalog-Erweiterung", subtitle: "\(catalog.checkedAt) · \(catalog.entries.count) Einladungen. Der Katalog ist offline lesbar und wird mit neuen Builds aktualisiert.")
                 }
                 Button("Was ist neu?", systemImage: "sparkles") {
+                    showReleaseAfterInfo = true
                     info = false
-                    Task { @MainActor in
-                        try? await Task.sleep(for: .milliseconds(450))
-                        showRelease = true
-                    }
                 }
                 Link("TestFlight im App Store", destination: URL(string: "https://apps.apple.com/app/testflight/id899247664")!)
                 Link("Öffentliche Katalogquelle", destination: URL(string: "https://github.com/pluwen/awesome-testflight-link")!)
@@ -815,11 +818,11 @@ private struct RadarBackdrop: View {
 }
 
 private enum RadarRelease {
-    static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.3"
+    static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.4"
     static let notes: [(icon: String, title: String, subtitle: String)] = [
-        ("person.2.fill", "Platzstatus direkt im Katalog", "Sieh auf der Karte, ob Plätze frei sind, die Beta voll ist oder gerade niemand aufgenommen wird."),
-        ("arrow.clockwise", "Apple-Status neu prüfen", "Tippe in den Beta-Details auf Aktualisieren. Wenn Apple keinen eindeutigen Status liefert, bleibt er unbekannt."),
-        ("rectangle.bottomthird.inset.filled", "Kompaktes Liquid Glass bleibt", "Die native Tabbar, die kleinen Join-Buttons und alle 662 Einladungen bleiben erhalten.")
+        ("gamecontroller.fill", "Neue Games", "Mehr Rennspiele, Roguelikes und Indie-Betas mit öffentlichen TestFlight-Einladungen."),
+        ("person.2.fill", "KI-Agenten entdecken", "Der eigene Filter sammelt KI-Agenten und Apps, mit denen du deine Agenten unterwegs steuerst."),
+        ("magnifyingglass", "Suche bleibt erhalten", "Jeder Tab merkt sich seine Suche. Auf dem ersten Start kommen die Interessen vor den Patchnotes.")
     ]
 }
 

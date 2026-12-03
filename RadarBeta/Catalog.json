@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-02",
+  "checkedAt": "2026-12-03",
   "entries": [
     {
       "id": "KjmVWFnT",
@@ -106,6 +106,15 @@
       ],
       "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/ba/44/cf/ba44cf3e-cc2e-a912-5118-d798bb658011/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/152x152ia-80.png",
       "summary": "Aeyo isn't a shopping list. A list just holds what you'd forget; Aeyo maintains it for you. It learns what you buy and how often, notices when you switch stores, and surfaces an item right before you run out. Most of the time it…"
+    },
+    {
+      "id": "bfKz9uJZ",
+      "name": "Afterglow: Polarity Shooter",
+      "categories": [
+        "gaming"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/e8/1c/d0/e81cd0e0-dfb7-61be-4773-b4113a66ad11/AppIcon-0-0-1x_U007epad-0-1-85-220.png/152x152ia-80.png",
+      "summary": "Bullet-Hell-Roguelike mit Farbwechsel: Absorbiere passende Geschosse, lade Spezialangriffe auf und spiele alleine oder zu zweit."
     },
     {
       "id": "D3krMHzA",
@@ -263,6 +272,15 @@
       ],
       "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/a5/f1/b7/a5f1b76b-ce90-7c23-978e-87fae0b657c9/Icon-External-0-0-1x_U007emarketing-0-3-0-P3-85-220.png/152x152ia-80.png",
       "summary": "The Aria Mobile Companion app provides wearers with the ability to directly interact with their Project Aria glasses, so that the glasses can perform functions such as update SW, connect to Wi-Fi, initiate recordings or show recording…"
+    },
+    {
+      "id": "pvDeF9Ue",
+      "name": "ArtheriaIPhone",
+      "categories": [
+        "gaming"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/5b/24/98/5b24984f-7878-7462-fc70-31f7a3824042/AppIcon-0-0-1x_U007ephone-0-11-0-85-220.png/152x152ia-80.png",
+      "summary": "Gemütliches Story-Abenteuer im Dorf Morgenhain. Diese Demo enthält die erste Geschichte mit deutschen Texten und Stimmen."
     },
     {
       "id": "9XDPxUpF",
@@ -434,6 +452,15 @@
       "summary": "BITNA is a DMX lighting controller for Mac, iPad and iPhone. Drive your fixtures through Art-Net or sACN nodes (and USB DMX on Mac), build scenes and effects, and run them on site. This beta is open for two weeks. Use it the way you…"
     },
     {
+      "id": "aQ3xWr3x",
+      "name": "Block Connect: Block Puzzle",
+      "categories": [
+        "gaming"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/d1/55/f0/d155f091-7fd1-685c-c9fe-67637f20c469/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/152x152ia-80.png",
+      "summary": "Verbinde gleichfarbige Blöcke und schließe Schleifen. Ein knappes Zuglimit belohnt gutes Vorausplanen."
+    },
+    {
       "id": "LkWllLxe",
       "name": "BOG Lite",
       "categories": [
@@ -542,6 +569,15 @@
       ],
       "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/56/eb/04/56eb047b-2ac8-301f-2ed8-18671f9c6b2e/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/152x152ia-80.png",
       "summary": "Burden is a private purchase-to-payday check for individuals and households. Enter a purchase, the money available now, upcoming bills, essentials, and the minimum balance you want to protect. Burden shows whether the purchase fits,…"
+    },
+    {
+      "id": "frZu1aTR",
+      "name": "Bust A Marble: Encore",
+      "categories": [
+        "gaming"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/c8/23/f4/c823f448-2fa5-5125-6be6-1e33bc3d546f/AppIcon-0-0-1x_U007epad-0-11-0-85-220.png/152x152ia-80.png",
+      "summary": "Verbinde Murmeln zu Ketten. Je mehr du punktest, desto mehr Ebenen kommen zum Soundtrack dazu."
     },
     {
       "id": "fV1dvwAq",
@@ -713,6 +749,16 @@
       "summary": "The companion app for ClassDash on your computer: what's due, your reminders, your grades and your class schedule, from ClassDash on your Mac or Windows computer. Your computer does the checking (Google Classroom, Canvas, Edpuzzle,…"
     },
     {
+      "id": "AwAqnsBS",
+      "name": "ClawChat: AI Agent Messenger",
+      "categories": [
+        "agents",
+        "ai"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/24/2f/60/242f60de-cb74-8927-ae9b-c9354f89dc45/AppIcon-0-0-1x_U007emarketing-0-11-0-85-220.png/152x152ia-80.png",
+      "summary": "Messenger für KI-Agenten, mit dem du deine Agenten in Chats organisieren und ansprechen kannst."
+    },
+    {
       "id": "XAAG82hb",
       "name": "Clone Hero",
       "categories": [
@@ -773,6 +819,16 @@
       ],
       "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/f0/90/88/f090882d-467e-1e29-5980-5e836fe20d65/AppIcon-0-0-0-1x_U007epad-0-0-0-1-0-0-sRGB-85-220.png/152x152ia-80.png",
       "summary": "PushUps is a lightweight bodyweight training coach focused on building a daily push‑up habit. What to test - Start a quick workout, count reps, pause/resume, and finish a session. - Daily/weekly goals, streaks, achievements, and…"
+    },
+    {
+      "id": "ShSQebW9",
+      "name": "CozyChat: AI Agent Client",
+      "categories": [
+        "agents",
+        "ai"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/37/07/47/370747c8-080d-54e8-01ca-9f17352aa42e/CozyChat-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/152x152ia-80.png",
+      "summary": "iPhone-Client für eigene Hermes- und OpenClaw-Agenten. Verwalte Sitzungen und verfolge laufende Aufgaben."
     },
     {
       "id": "qvEvUmop",
@@ -905,6 +961,15 @@
       ],
       "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/4f/d9/61/4fd9615e-52b4-87af-b9c5-82f2bcf75708/AppIcon-0-0-1x_U007epad-0-0-0-1-0-85-220.png/152x152ia-80.png",
       "summary": "Watch videos on your Apple Watch!"
+    },
+    {
+      "id": "ybaNrgsS",
+      "name": "Depths Live",
+      "categories": [
+        "gaming"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/97/99/be/9799be0b-46fb-4834-3be7-bfa5dff88aa4/AppIcon-0-0-1x_U007ephone-0-1-0-85-220.png/152x152ia-80.png",
+      "summary": "Rundenbasiertes Roguelike in einer tödlichen Gameshow. Plane deine Züge, während du dich durch die Tiefen kämpfst."
     },
     {
       "id": "m0B6XJbE",
@@ -1278,6 +1343,15 @@
       "summary": "Everlog is a lightweight and elegant journal and diary app that helps you reflect on your life. Everlog was created with the simple premise of being fast and uncluttered, so it's just you and your thoughts."
     },
     {
+      "id": "Z4vDBfp4",
+      "name": "Everything Is Fine: Office",
+      "categories": [
+        "gaming"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/51/39/53/513953df-0300-1d0d-5f5b-202b69cb9a00/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/152x152ia-80.png",
+      "summary": "Chaotische Bürokomödie: Repariere kaputte Geräte und bring die Lage unter Kontrolle, bevor die Inspektion beginnt."
+    },
+    {
       "id": "aIwqBawT",
       "name": "EVIGARTEN",
       "categories": [
@@ -1356,6 +1430,15 @@
         "reading"
       ],
       "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/d1/17/dc/d117dc11-e246-baf0-743c-8df374b6e486/AppIcon-0-0-1x_U007epad-0-1-0-P3-85-220.png/152x152ia-80.png"
+    },
+    {
+      "id": "SvqA7er9",
+      "name": "Fellvault",
+      "categories": [
+        "gaming"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/db/72/3a/db723a81-6076-d6b2-ccc2-a21507170ef8/AppIcon-0-0-1x_U007epad-0-11-0-85-220.png/152x152ia-80.png",
+      "summary": "Düsteres Idle-Rollenspiel: Dein Held räumt Dungeons aus und sammelt auch dann Beute, wenn du nicht spielst."
     },
     {
       "id": "bNTYUgkv",
@@ -1487,6 +1570,15 @@
       ],
       "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/40/ab/c6/40abc61a-b1eb-236d-3cb3-cd8f9113877a/AppIcon_Release-0-0-1x_U007ephone-0-1-0-85-220.png/152x152ia-80.png",
       "summary": "Using our app, you can find and access our nearest available vehicle, providing you with a cutting-edge mobility solution at your fingertips."
+    },
+    {
+      "id": "DUb9bUa5",
+      "name": "Freight Fate",
+      "categories": [
+        "gaming"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/60/35/7f/60357f47-de3b-a672-6cb0-c3508d046cdc/AppIcon-0-0-1x_U007epad-0-1-85-220.png/152x152ia-80.png",
+      "summary": "Trucking-Simulation mit Audio-Fokus. Übernimm Frachtaufträge und fahre deinen Lkw mit Touch-Gesten."
     },
     {
       "id": "SGGCxyRp",
@@ -2115,6 +2207,16 @@
       "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/8b/93/b9/8b93b942-149d-23ab-01ad-95d1377c7d9e/AppIcon-0-0-1x_U007emarketing-0-11-0-85-220.png/152x152ia-80.png"
     },
     {
+      "id": "xAZ6rrNA",
+      "name": "Kavanah",
+      "categories": [
+        "agents",
+        "ai"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/b9/7b/07/b97b076f-d05c-e528-e690-8efed35a66ff/AppIconiOS-0-0-1x_U007emarketing-0-8-0-85-220.png/152x152ia-80.png",
+      "summary": "Steuere KI-Agenten unterwegs per Chat und prüfe Aufgaben, die auf deine Freigabe warten."
+    },
+    {
       "id": "dZEvORpb",
       "name": "Keenetic",
       "categories": [
@@ -2296,6 +2398,16 @@
       "summary": "Lily Money is a money app for people learning to manage their own money. Record what comes in and goes out, set money aside for Goals, plan for money you’re expecting, and see what’s Available to Spend. It’s manual by design and never…"
     },
     {
+      "id": "YQ8tm45B",
+      "name": "littlebro: AI Agent Home",
+      "categories": [
+        "agents",
+        "ai"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/a8/7a/d9/a87ad928-0f1a-39e8-8475-db1b6fbdbf48/LittleBro-0-0-1x_U007epad-0-1-0-85-220.png/152x152ia-80.png",
+      "summary": "Eine mobile Zentrale für deine KI-Agenten, damit du ihre Arbeit auch unterwegs im Blick hast."
+    },
+    {
       "id": "H0qG853j",
       "name": "LMP - Music Hub",
       "categories": [
@@ -2311,6 +2423,16 @@
       ],
       "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/45/6d/f1/456df177-fc4a-184e-ba6e-c3b699326c7e/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/152x152ia-80.png",
       "summary": "Loane est un coach de vie IA : chat qui se souvient de toi, programmes en petites étapes, outils (cohérence cardiaque, journal, recadrage). Teste l'onboarding, le chat et une étape du programme — puis dis-nous ce qui accroche."
+    },
+    {
+      "id": "2ZbjX4Qp",
+      "name": "LobeHub - AI Agent Teammates",
+      "categories": [
+        "agents",
+        "ai"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/50/4a/b4/504ab4bd-9879-fb81-8c01-9ddd66788405/ios-0-0-1x_U007epad-0-1-sRGB-85-220.png/152x152ia-80.png",
+      "summary": "Erstelle und verwalte spezialisierte KI-Agenten für unterschiedliche Aufgaben in einem gemeinsamen Arbeitsbereich."
     },
     {
       "id": "NjF32DZj",
@@ -2395,6 +2517,15 @@
       ],
       "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/57/a2/96/57a296e7-f3d6-ed75-15c3-09be61f36105/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/152x152ia-80.png",
       "summary": "Map Marker, the app to bookmark your map places."
+    },
+    {
+      "id": "nMtb9ta4",
+      "name": "MASKED: Roguelike Dungeon",
+      "categories": [
+        "gaming"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/c4/f6/0a/c4f60ae1-7bfe-cc13-d62e-b4c05625df8e/AppIcon-0-0-1x_U007epad-0-11-0-85-220.png/152x152ia-80.png",
+      "summary": "Dungeon-Roguelike, in dem du auf wiederholten Durchläufen die Tiefen erkundest."
     },
     {
       "id": "8sEQVAG7",
@@ -2801,6 +2932,15 @@
       "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/3b/e5/24/3be52444-8c44-e696-b7eb-a1ed1ead7f39/AppIcon-0-0-1x_U007epad-0-1-0-85-220.png/152x152ia-80.png"
     },
     {
+      "id": "YpPZnsaB",
+      "name": "Moonrise Racing",
+      "categories": [
+        "gaming"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/8b/94/27/8b942727-add5-68b9-1597-e9aa56087298/AppIcon-0-0-1x_U007epad-0-1-85-220.png/152x152ia-80.png",
+      "summary": "Arcade-Rennspiel, in dem du schnelle Runden drehst und dein Fahrgefühl auf der Strecke testest."
+    },
+    {
       "id": "f7xjFGQb",
       "name": "Moss Terminal",
       "categories": [
@@ -3071,6 +3211,15 @@
       "summary": "OldOS 17 is live on testflight"
     },
     {
+      "id": "sqnc2U5f",
+      "name": "ONE MORE SECOND: Rooftop Run",
+      "categories": [
+        "gaming"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/85/c0/be/85c0be4a-273f-782f-b0a5-b13f140a968d/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/152x152ia-80.png",
+      "summary": "Rooftop-Runner mit schnellen Läufen über Dächer und Hindernisse."
+    },
+    {
       "id": "90DvGBOE",
       "name": "Onion Browser",
       "categories": [
@@ -3087,6 +3236,16 @@
       ],
       "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/a0/62/02/a06202c3-4352-3d61-11f0-c338c8b1c205/AppIcon-0-0-1x_U007epad-0-1-0-0-85-220.png/152x152ia-80.png",
       "summary": "This is the beta version of Onion Browser. Onion Browser is the original open-source Tor-powered browser for iOS. Onion Browser helps you bypass censorship and access the internet with more safety and privacy. You can read more about…"
+    },
+    {
+      "id": "3BdkA5c3",
+      "name": "Open Minis",
+      "categories": [
+        "agents",
+        "ai"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/35/60/cd/3560cd0b-7f06-8f6e-1d94-9e5f40fdd61e/AppIcon-0-0-1x_U007epad-0-1-85-220.png/152x152ia-80.png",
+      "summary": "Quelloffener KI-Agent für Webrecherche und persönliche Automatisierung. Unterstützt Modelle, die auf dem Gerät laufen."
     },
     {
       "id": "EnFsKYQ1",
@@ -3179,6 +3338,16 @@
       ],
       "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/f0/a6/7e/f0a67e79-bafa-8d6f-b85c-b313bb94fc2e/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/152x152ia-80.png",
       "summary": "Oxbit is a code editor for iPhone and iPad. Open local files and folders from the Files app, edit code with syntax highlighting, search your workspace, and preview local HTML and CSS. Local editing does not require an account. This…"
+    },
+    {
+      "id": "KSWT5YQY",
+      "name": "Palvia: AI Agents in Your Palm",
+      "categories": [
+        "agents",
+        "ai"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/1a/df/41/1adf4113-f18f-9f6a-9515-7f3b20d7f605/AppIcon-0-0-1x_U007epad-0-1-85-220.png/152x152ia-80.png",
+      "summary": "Richte eigene KI-Agenten ein. Chatverläufe, Einstellungen und Erinnerungen speichert die App auf dem Gerät."
     },
     {
       "id": "fMeg6C4A",
@@ -3627,6 +3796,15 @@
       "summary": "Run through your checklists and get notified of upcoming maintenance. Sail with peace of mind thanks to the maintenance app dedicated to boating and yachting. *** Trigger maintenance reminders tailored to your boat - Create a…"
     },
     {
+      "id": "muMffPEs",
+      "name": "Reality Maintenance Division",
+      "categories": [
+        "gaming"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/3e/fc/55/3efc5592-9050-47a7-3c02-416c43432b29/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/152x152ia-80.png",
+      "summary": "Audio-Horrorspiel, das Geräusche im eigenen Raum ins Spiel einbaut und sich ohne Blick auf den Bildschirm spielen lässt."
+    },
+    {
       "id": "b9jMyOWt",
       "name": "Reddit",
       "categories": [
@@ -3642,6 +3820,15 @@
         "finance"
       ],
       "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/97/e1/54/97e154d7-fa62-d9d8-694b-99b8040e79f2/AppIcon-0-0-1x_U007epad-0-1-85-220.png/152x152ia-80.png"
+    },
+    {
+      "id": "u9Y6bUDR",
+      "name": "Relic Survivors",
+      "categories": [
+        "gaming"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/62/c8/d6/62c8d6b6-80d1-0d66-451c-f86608427df4/AppIcon-0-0-1x_U007epad-0-1-85-220.png/152x152ia-80.png",
+      "summary": "Survival-Rollenspiel mit Fähigkeiten, Bossen, Charakterfortschritt und Multiplayer."
     },
     {
       "id": "ZCYJDb5z",
@@ -4295,6 +4482,15 @@
       ],
       "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/54/da/15/54da15c1-78e5-4667-8552-c21ce9000a99/AppIcon-0-0-1x_U007epad-0-1-0-85-220.png/152x152ia-80.png",
       "summary": "Tally is a quick counting utility for tracking goals, scoring games, counting attendance, or anything else you need to count. Tally distinguishes itself with a simple gesture-based counting interface that is easy to use hands-free."
+    },
+    {
+      "id": "4b1Qq9ee",
+      "name": "Tap Racer: Arcade Racing",
+      "categories": [
+        "gaming"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/d3/36/5e/d3365e64-4bb7-584f-a099-2035122a22e3/AppIcon-0-0-1x_U007epad-0-1-85-220.png/152x152ia-80.png",
+      "summary": "Zeitfahren mit Zwei-Daumen-Steuerung. Fahr saubere Kurven und jage auf kurzen Strecken deiner Bestzeit hinterher."
     },
     {
       "id": "dW1tYBQG",

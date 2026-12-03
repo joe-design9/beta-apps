@@ -18,6 +18,7 @@ SUPPLEMENT = "https://raw.githubusercontent.com/manhnh97/testflighty/master/data
 SUPPLEMENT_LIMIT = 700
 APPLE = "https://testflight.apple.com/join/"
 OUT = ROOT / "RadarBeta/Catalog.json"
+CURATED = ROOT / "scripts/curated-betas.json"
 RULES = {
     "gaming": r"game|racing|tower defense|chariot|zombies|idle dwarf|clone hero|rythm runner|rhythm runner|bulletide|folium|devastro|香肠派对|chess|puzzle|rogue|pinball|emulator|mahjong|solitaire|sudoku|pokemon|rpg|arcade|tycoon|scratch arena",
     "ai": r"\bai\b|assistant|\bgpt\b|llm|gemini|copilot|chatgpt|perplexity|ollama|claude",
@@ -131,7 +132,7 @@ def verify(data):
     assert dt.date.fromisoformat(data["checkedAt"])
     assert len(entries) >= 20
     assert len({x["id"] for x in entries}) == len(entries)
-    assert all(re.fullmatch(r"[a-zA-Z0-9]{8}", x["id"]) and x["name"] and x["categories"] and set(x["categories"]) <= set(RULES) | {"other"} for x in entries)
+    assert all(re.fullmatch(r"[a-zA-Z0-9]{8}", x["id"]) and x["name"] and x["categories"] and set(x["categories"]) <= set(RULES) | {"other", "agents"} for x in entries)
     assert len({t for x in entries for t in x["categories"]}) >= 8
     assert all(trusted_icon(x["iconURL"]) for x in entries if "iconURL" in x)
     assert all(is_publishable_summary(x["summary"]) and not re.search(r"[<>]", x["summary"]) for x in entries if "summary" in x)
@@ -139,9 +140,48 @@ def verify(data):
     descriptions = sum("summary" in x for x in entries)
     print(f"{len(entries)} validated catalog records ({icons} official icons, {descriptions} developer excerpts)")
 
+def append_curated(existing):
+    items = json.loads(CURATED.read_text())
+    known = {item["id"] for item in existing}
+    names = {item["name"].casefold() for item in existing}
+    additions = []
+    def lookup(candidate):
+        code, (expected, topic, description) = candidate
+        if code in known:
+            return None
+        item = check((code, expected))
+        if not item or expected.casefold() not in item["name"].casefold():
+            print(f"Skipped {code}: {expected} did not have a matching open iPhone invitation")
+            return None
+        item["categories"] = [topic, "ai"] if topic == "agents" else [topic]
+        item["summary"] = description
+        return item
+    with cf.ThreadPoolExecutor(max_workers=8) as pool:
+        for item in pool.map(lookup, items.items()):
+            if item is not None and item["name"].casefold() not in names:
+                additions.append(item)
+                names.add(item["name"].casefold())
+    return additions
+
+
+def write_catalog(entries):
+    data = {"checkedAt": dt.datetime.now(dt.timezone.utc).date().isoformat(),
+            "entries": sorted(entries, key=lambda x: (x["name"].casefold(), x["id"]))}
+    verify(data)
+    OUT.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+
+
 if __name__ == "__main__":
     if "--check" in sys.argv:
         verify(json.loads(OUT.read_text()))
+        sys.exit()
+    existing = json.loads(OUT.read_text())["entries"] if OUT.exists() else []
+    additions = append_curated(existing)
+    print(f"Added {len(additions)} curated invitations", flush=True)
+    for item in additions:
+        print(f'{item["categories"][0]}: {item["name"]} ({item["id"]})', flush=True)
+    if "--append-curated" in sys.argv:
+        write_catalog(existing + additions)
         sys.exit()
     ios = get(SEED).split("## iOS App List", 1)[1].split("## iPadOS App List", 1)[0]
     rows = re.findall(r"^\|\s*([^|]+?)\s*\|[^|]*https://testflight\.apple\.com/join/([a-zA-Z0-9]{8})[^|]*\|\s*[YFN]\s*\|", ios, re.M)
@@ -157,7 +197,10 @@ if __name__ == "__main__":
     # service by rechecking thousands of historic links every refresh.
     for code in sorted(extra, key=lambda value: hashlib.sha256(value.encode()).digest())[:SUPPLEMENT_LIMIT]:
         candidates[code] = extra[code]
-    print(f"Checking {len(candidates)} Apple invitation pages", flush=True)
+    retained = existing + additions
+    known = {item["id"] for item in retained}
+    candidates = {code: label for code, label in candidates.items() if code not in known}
+    print(f"Checking {len(candidates)} new Apple invitation pages", flush=True)
     results = []
     with cf.ThreadPoolExecutor(max_workers=16) as pool:
         pending = [pool.submit(check, item) for item in candidates.items()]
@@ -167,7 +210,4 @@ if __name__ == "__main__":
                 results.append(item)
             if count % 200 == 0:
                 print(f"Checked {count}/{len(pending)} pages; kept {len(results)}", flush=True)
-    apps = sorted(results, key=lambda x: (x["name"].casefold(), x["id"]))
-    data = {"checkedAt": dt.datetime.now(dt.timezone.utc).date().isoformat(), "entries": apps}
-    verify(data)
-    OUT.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+    write_catalog(retained + results)

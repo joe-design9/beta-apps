@@ -30,3 +30,7 @@ Für eine verteilbare IPA in Xcode **Product → Archive** wählen und die passe
 ## Smoke-Test auf iOS
 
 Beim ersten Start zwei Themen auswählen, dann „Für dich“ prüfen. Unter „Entdecken“ eine App suchen, per Lesezeichen speichern und in der „Merkliste“ wiederfinden. „Join“ muss die passende Apple-Einladung öffnen; auf einem echten iPhone mit TestFlight prüfen. Anschließend App neu starten und prüfen, dass Themen und Merkliste erhalten bleiben.
+
+### Spiele und KI-Agenten ergänzen
+
+`python3 scripts/catalog.py --append-curated` prüft die kuratierte Liste erneut bei Apple und ergänzt passende öffentliche iPhone-Einladungen. Vorhandene Datensätze bleiben unverändert. „KI-Agenten“ ist ein eigener Filter; die neuen Agenten erscheinen zusätzlich unter „KI & Assistenten“. Der Platzstatus wird weiterhin live bei Apple geprüft.

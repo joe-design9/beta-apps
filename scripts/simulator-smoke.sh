@@ -17,6 +17,9 @@ bundle=dev.joel.betaradar
 version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Info.plist")"
 xcrun simctl launch "$device" "$bundle"
 sleep 4
+xcrun simctl io "$device" screenshot screenshots/00-onboarding.png
+xcrun simctl launch --terminate-running-process "$device" "$bundle" -radar.onboarded YES -radar.seenRelease 1.3
+sleep 4
 xcrun simctl io "$device" screenshot screenshots/01-whats-new.png
 xcrun simctl launch --terminate-running-process "$device" "$bundle" -radar.onboarded YES -radar.seenRelease "$version"
 sleep 5
