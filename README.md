@@ -8,7 +8,7 @@ Eigenständige native iPhone-App für öffentliche TestFlight-Einladungen. Unabh
 - **App-Details:** Offizielle App-Icons und öffentliche Beschreibungen, soweit verfügbar.
 - **Was ist neu?:** [Offizielle Versionshinweise](CHANGELOG.md) erscheinen beim ersten Start pro Version.
 - **Merkliste:** lokal gespeicherte Favoriten.
-- **Join:** öffnet die offizielle Apple-Einladung für TestFlight. Apple entscheidet über verfügbare Plätze und Berechtigung. Der Katalog ist ein Offline-Snapshot, keine Live-Verfügbarkeitsanzeige.
+- **Join:** öffnet die offizielle Apple-Einladung für TestFlight. Apple entscheidet über verfügbare Plätze und Berechtigung. Der Katalog ist offline verfügbar; die Platzanzeige prüft sichtbare Einladungen bei Apple, speichert das Ergebnis kurz und lässt sich in den Details neu abfragen.
 - **Design:** echtes SwiftUI Liquid Glass, Dark Mode, eigenes Radar-Icon und drei originale Hintergrundbilder. iOS 26 oder neuer.
 
 ## Auf einem iPhone starten

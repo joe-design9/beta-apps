@@ -1,5 +1,10 @@
 # Offizielle Versionshinweise · Beta Radar
 
+## 1.3
+
+- **TestFlight-Platzstatus:** App-Karten zeigen „Plätze frei“, „Voll“, „Nimmt niemanden auf“ oder „Status unbekannt“. Die App liest die öffentliche Apple-Einladungsseite, wenn eine Karte angezeigt wird.
+- **Neu prüfen:** In den Beta-Details lässt sich der Status sofort neu abfragen. Die Anzeige ist keine Platzreservierung und untersucht keine persönlichen Teilnahmebedingungen.
+
 ## 1.2
 
 - **Native Liquid-Glass-Tabbar:** Die bisherige eigene Leiste wurde durch Apples iOS-Tabbar ersetzt. Sie wird beim Scrollen automatisch kleiner.

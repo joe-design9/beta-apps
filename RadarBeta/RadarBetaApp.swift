@@ -432,6 +432,144 @@ private struct IconTile: View {
     }
 }
 
+private enum BetaAvailability: Equatable {
+    case available, full, closed, unknown
+
+    static func parse(_ html: String, code: String) -> Self {
+        guard code.range(of: "^[A-Za-z0-9]{8}$", options: .regularExpression) != nil,
+              let header = html.range(of: #"<section class="section-header""#, options: .caseInsensitive) else { return .unknown }
+        // Public page's invitation header only, never developer notes or generic Help text.
+        guard let end = html.range(of: "</section>", options: .caseInsensitive, range: header.upperBound..<html.endIndex) else { return .unknown }
+        let section = String(html[header.lowerBound..<end.lowerBound])
+        let marker = #"<div\s+class="beta-status"[^>]*>\s*(?:<div\b[^>]*>\s*</div>\s*)?<span[^>]*>([^<]*)</span>"#
+        guard let matcher = try? NSRegularExpression(pattern: marker, options: .caseInsensitive),
+              let match = matcher.firstMatch(in: section, range: NSRange(section.startIndex..., in: section)),
+              let statusRange = Range(match.range(at: 1), in: section) else { return .unknown }
+        let status = section[statusRange].lowercased()
+            .replacingOccurrences(of: "&#39;", with: "'")
+            .replacingOccurrences(of: "&#x27;", with: "'")
+            .replacingOccurrences(of: "&apos;", with: "'")
+            .replacingOccurrences(of: "’", with: "'")
+        if status.contains("this beta is full") { return .full }
+        if status.contains("isn't accepting any new testers") || status.contains("is not accepting any new testers") { return .closed }
+        guard status.contains("to join the "), status.contains("open the link") else { return .unknown }
+        let action = #"<a\b[^>]*\bhref\s*=\s*["']itms-beta://testflight\.apple\.com/join/"# + code
+            + #"["'][^>]*>\s*View in TestFlight\s*</a\s*>"#
+        return section.range(of: action, options: [.regularExpression, .caseInsensitive]) == nil ? .unknown : .available
+    }
+}
+
+private actor TestFlightAvailability {
+    static let shared = TestFlightAvailability()
+    private struct Result {
+        let value: BetaAvailability
+        let date: Date
+    }
+    private var cache: [String: Result] = [:]
+    private var active = Set<String>()
+    private var retryAfter: Date?
+    private let session: URLSession
+
+    init() {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpCookieStorage = nil
+        configuration.httpShouldSetCookies = false
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        configuration.timeoutIntervalForRequest = 8
+        configuration.timeoutIntervalForResource = 10
+        configuration.httpMaximumConnectionsPerHost = 3
+        session = URLSession(configuration: configuration)
+    }
+
+    func status(for code: String, url: URL, refresh: Bool) async -> BetaAvailability {
+        let started = Date()
+        while !Task.isCancelled {
+            if let cached = cache[code] {
+                let age = Date().timeIntervalSince(cached.date)
+                if (refresh && cached.date >= started) || (!refresh && age < (cached.value == .unknown ? 30 : 180)) {
+                    return cached.value
+                }
+            }
+            if let retryAfter, retryAfter > Date() { return .unknown }
+            if !active.contains(code) && active.count < 3 { break }
+            do { try await Task.sleep(for: .milliseconds(200)) } catch { return .unknown }
+        }
+        guard !Task.isCancelled else { return .unknown }
+        active.insert(code)
+        defer { active.remove(code) }
+
+        var request = URLRequest(url: url)
+        request.setValue("en-US,en;q=0.9", forHTTPHeaderField: "Accept-Language")
+        var value: BetaAvailability = .unknown
+        do {
+            let (data, response) = try await session.data(for: request)
+            if let http = response as? HTTPURLResponse {
+                if http.statusCode == 429 { retryAfter = Date().addingTimeInterval(60) }
+                if http.statusCode == 200, http.url?.scheme == "https",
+                   http.url?.host == "testflight.apple.com", http.url?.path == url.path,
+                   data.count <= 512_000, let html = String(data: data, encoding: .utf8) {
+                    value = BetaAvailability.parse(html, code: code)
+                }
+            }
+        } catch { /* Offline, cancelled, or a temporary Apple error. */ }
+        if !Task.isCancelled { cache[code] = Result(value: value, date: Date()) }
+        return value
+    }
+}
+
+private struct AvailabilityBadge: View {
+    let item: Invitation
+    var manualRefresh = false
+    @State private var value: BetaAvailability?
+    @State private var refreshing = false
+    @State private var refreshCount = 0
+
+    private var label: (String, String, Color) {
+        if refreshing || value == nil { return ("Wird geprüft …", "clock", .secondary) }
+        switch value {
+        case .available: return ("Plätze frei", "checkmark.circle.fill", RadarPalette.lime)
+        case .full: return ("Voll", "person.2.fill", .orange)
+        case .closed: return ("Nimmt niemanden auf", "lock.fill", .secondary)
+        case .unknown, .none: return ("Status unbekannt", "questionmark.circle", .secondary)
+        }
+    }
+
+    var body: some View {
+        let (title, symbol, tint) = label
+        HStack(spacing: 8) {
+            Label(title, systemImage: symbol)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(tint)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
+                .background(tint.opacity(0.13), in: Capsule())
+                .accessibilityLabel("TestFlight-Platzstatus: " + title)
+            if manualRefresh {
+                Button("Status neu prüfen", systemImage: "arrow.clockwise") {
+                    refreshing = true
+                    refreshCount += 1
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.glass)
+                .controlSize(.small)
+                .disabled(refreshing)
+                .accessibilityLabel("TestFlight-Platzstatus neu prüfen")
+            }
+        }
+        .task(id: refreshCount) {
+            guard let url = item.joinURL else { value = .unknown; refreshing = false; return }
+            // Avoid requests for rows the user scrolls past immediately.
+            if !manualRefresh {
+                do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
+            }
+            let checked = await TestFlightAvailability.shared.status(for: item.id, url: url, refresh: refreshCount > 0)
+            guard !Task.isCancelled else { return }
+            value = checked
+            refreshing = false
+        }
+    }
+}
+
 private struct RadarRow: View {
     let item: Invitation
     let saved: Bool
@@ -466,6 +604,7 @@ private struct RadarRow: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(saved ? "Aus Merkliste entfernen" : "Auf Merkliste setzen")
             }
+            AvailabilityBadge(item: item)
             Text(item.descriptionText)
                 .font(.subheadline)
                 .foregroundStyle(RadarPalette.soft)
@@ -539,6 +678,7 @@ private struct InvitationDetail: View {
                     VStack(alignment: .leading, spacing: 18) {
                         IconTile(item: item, size: 82)
                         Text(item.name).font(.system(.largeTitle, design: .rounded, weight: .heavy))
+                        AvailabilityBadge(item: item, manualRefresh: true)
                         HStack(spacing: 10) {
                             JoinButton(item: item)
                             Button(saved ? "Gemerkt" : "Merken", systemImage: saved ? "bookmark.fill" : "bookmark", action: toggleSave)
@@ -550,7 +690,7 @@ private struct InvitationDetail: View {
                             Text("Versionshinweise des Entwicklers").font(.title3.bold())
                             Text(notes).font(.body).foregroundStyle(RadarPalette.soft)
                         }
-                        Text("Ob noch Plätze frei sind, zeigt TestFlight.")
+                        Text("Status laut öffentlicher TestFlight-Einladung. Plätze und Geräteanforderungen können sich bis zum Beitritt ändern.")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: 650, alignment: .leading)
@@ -675,11 +815,11 @@ private struct RadarBackdrop: View {
 }
 
 private enum RadarRelease {
-    static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.2"
+    static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.3"
     static let notes: [(icon: String, title: String, subtitle: String)] = [
-        ("rectangle.bottomthird.inset.filled", "Apples native Tabbar", "Die selbst gebaute Glasleiste ist weg. Die iOS-Tabbar passt sich an und schrumpft beim Scrollen."),
-        ("button.roundedtop.horizontal", "Weniger Glas, mehr Platz", "Kleine Join-Buttons, schmalere Themenfilter und ein kompakterer Kopfbereich."),
-        ("square.stack.3d.up", "Dein Katalog bleibt", "Alle 662 Beta-Einladungen, Icons, gespeicherten Apps und Interessen bleiben erhalten.")
+        ("person.2.fill", "Platzstatus direkt im Katalog", "Sieh auf der Karte, ob Plätze frei sind, die Beta voll ist oder gerade niemand aufgenommen wird."),
+        ("arrow.clockwise", "Apple-Status neu prüfen", "Tippe in den Beta-Details auf Aktualisieren. Wenn Apple keinen eindeutigen Status liefert, bleibt er unbekannt."),
+        ("rectangle.bottomthird.inset.filled", "Kompaktes Liquid Glass bleibt", "Die native Tabbar, die kleinen Join-Buttons und alle 662 Einladungen bleiben erhalten.")
     ]
 }
 

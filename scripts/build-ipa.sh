@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 command -v xcodebuild >/dev/null || { echo "Xcode 26+ on macOS is required."; exit 1; }
+bash scripts/test-availability.sh
 scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
 xcodebuild -project RadarBeta.xcodeproj -scheme RadarBeta -configuration Release \
