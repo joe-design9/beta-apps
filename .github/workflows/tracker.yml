@@ -43,15 +43,25 @@ jobs:
             result=$?
             test "$result" = 2
           fi
-          python3 scripts/track.py --snapshot "$work/status.json"
-          if ! test -s "$work/status.json" || cmp -s "$work/status.json" "$work/previous.json"; then
-            exit 0
+          publish_snapshot() {
+            if ! test -s "$work/status.json" || cmp -s "$work/status.json" "$work/previous.json"; then
+              return
+            fi
+            local blob tree commit
+            local -a args=()
+            blob="$(git hash-object -w "$work/status.json")"
+            tree="$(printf '100644 blob %s\tstatus.json\n' "$blob" | git mktree)"
+            if test -n "$parent"; then args=(-p "$parent"); fi
+            commit="$(git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit-tree "$tree" "${args[@]}" -m 'Record observed TestFlight statuses')"
+            git push origin "$commit:$ref"
+            parent="$commit"
+            cp "$work/status.json" "$work/previous.json"
+          }
+          if test -z "$parent"; then
+            python3 scripts/track.py --snapshot "$work/status.json" --deadline 75
+            publish_snapshot
           fi
-          blob="$(git hash-object -w "$work/status.json")"
-          tree="$(printf '100644 blob %s\tstatus.json\n' "$blob" | git mktree)"
-          args=()
-          if test -n "$parent"; then args=(-p "$parent"); fi
-          commit="$(git -c user.name='github-actions[bot]' \
-            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit-tree "$tree" "${args[@]}" -m 'Record observed TestFlight statuses')"
-          git push origin "$commit:$ref"
+          python3 scripts/track.py --snapshot "$work/status.json"
+          publish_snapshot

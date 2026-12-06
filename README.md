@@ -4,7 +4,7 @@ Eigenständige native iPhone-App für öffentliche TestFlight-Einladungen. Unabh
 
 - **Beim ersten Start:** Interessen aus 16 Themen auswählen oder direkt alle Betas ansehen.
 - **Für dich:** Empfehlungen nach deinen Interessen und bestätigten freien Plätzen. Jede Karte nennt die passenden Themen.
-- **Entdecken:** alle Einladungen mit Themenfiltern und Suche.
+- **Entdecken:** Einladungen mit Themenfiltern und Suche. Ältere öffentliche Links ohne aktuelle Bestätigung lassen sich getrennt einblenden. Sie werden nicht empfohlen, solange der Tracker keine Bestätigung hat.
 - **App-Details:** Offizielle App-Icons und öffentliche Beschreibungen, soweit verfügbar.
 - **Was ist neu?:** [Offizielle Versionshinweise](CHANGELOG.md) erscheinen beim ersten Start pro Version.
 - **Live:** bestätigte freie Plätze, zuletzt beobachtete Statuswechsel oder alle geprüften Einladungen.

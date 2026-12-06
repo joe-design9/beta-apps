@@ -18,6 +18,7 @@ struct Invitation: Codable, Identifiable, Hashable {
     let iconURL: String?
     let summary: String?
     let releaseNotes: String?
+    let archived: Bool?
 
     var safeIconURL: URL? {
         guard let iconURL, let url = URL(string: iconURL), url.scheme == "https",
@@ -139,6 +140,7 @@ struct RadarHome: View {
     @State private var section: Section = .matches
     @State private var queries: [Section: String] = [:]
     @State private var topic: Topic?
+    @State private var showArchive = false
     @State private var editing = false
     @State private var info = false
     @State private var showReleaseAfterInfo = false
@@ -148,6 +150,9 @@ struct RadarHome: View {
     private var interests: Set<String> { Set(storedTopics.split(separator: ",").map(String.init)) }
     private var bookmarks: Set<String> { Set(storedBookmarks.split(separator: ",").map(String.init)) }
     private var entries: [Invitation] { catalog?.entries ?? [] }
+    private func isArchive(_ item: Invitation) -> Bool {
+        item.archived == true && tracker.record(item.id) == nil
+    }
     private enum LiveFilter: String, CaseIterable {
         case open = "Plätze frei", changes = "Statuswechsel", tracked = "Alle geprüften"
     }
@@ -158,6 +163,8 @@ struct RadarHome: View {
         let saved = bookmarks
         let result = entries.filter { item in
             if tab == .saved && !saved.contains(item.id) { return false }
+            if tab == .matches && isArchive(item) { return false }
+            if tab == .explore && isArchive(item) && !showArchive { return false }
             if tab == .explore, let topic, !item.categories.contains(topic.rawValue) { return false }
             if tab == .matches && !chosen.isEmpty && chosen.isDisjoint(with: item.categories) { return false }
             if tab == .live {
@@ -173,23 +180,34 @@ struct RadarHome: View {
                 || item.categories.contains { (Topic(rawValue: $0)?.name ?? "").localizedStandardContains(q) }
         }
         if tab == .matches, !chosen.isEmpty {
-            let scored = result.map { item in
+            var scored: [(item: Invitation, score: Int)] = []
+            scored.reserveCapacity(result.count)
+            for item in result {
                 let matches = chosen.intersection(item.categories).count
                 let availability = tracker.record(item.id)?.current ?? .unknown
-                return (item, matches * 20 + availability.recommendationWeight)
+                scored.append((item, matches * 20 + availability.recommendationWeight))
             }
-            return scored.sorted { lhs, rhs in
-                lhs.1 == rhs.1 ? nameOrder(lhs.0, rhs.0) : lhs.1 > rhs.1
-            }.map { $0.0 }
+            scored.sort { lhs, rhs in
+                if lhs.score == rhs.score { return nameOrder(lhs.item, rhs.item) }
+                return lhs.score > rhs.score
+            }
+            return scored.map { $0.item }
         }
         if tab == .live {
-            return result.map { item in
+            var dated: [(item: Invitation, date: Date)] = []
+            dated.reserveCapacity(result.count)
+            for item in result {
                 let record = tracker.record(item.id)
-                let date = liveFilter == .tracked ? record?.checkedAt : record?.history.first?.observedAt
-                return (item, date ?? .distantPast)
-            }.sorted { lhs, rhs in
-                lhs.1 == rhs.1 ? nameOrder(lhs.0, rhs.0) : lhs.1 > rhs.1
-            }.map { $0.0 }
+                let date: Date?
+                if liveFilter == .tracked { date = record?.checkedAt }
+                else { date = record?.history.first?.observedAt }
+                dated.append((item, date ?? .distantPast))
+            }
+            dated.sort { lhs, rhs in
+                if lhs.date == rhs.date { return nameOrder(lhs.item, rhs.item) }
+                return lhs.date > rhs.date
+            }
+            return dated.map { $0.item }
         }
         return result
     }
@@ -284,7 +302,13 @@ struct RadarHome: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 15) {
                         hero(for: tab)
-                        if tab == .explore { categoryRail }
+                        if tab == .explore {
+                            categoryRail
+                            if entries.contains(where: isArchive) {
+                                Toggle("Archivierte Einladungen einblenden", isOn: $showArchive)
+                                    .font(.subheadline)
+                            }
+                        }
                         if tab == .live { liveControls }
                         if tab == .matches && !interests.isEmpty && !results.isEmpty {
                             Text("Beste Treffer zuerst").font(.headline)
@@ -313,6 +337,7 @@ struct RadarHome: View {
                             ForEach(results) { item in
                                 RadarRow(item: item, saved: savedIDs.contains(item.id),
                                          record: tracker.record(item.id),
+                                         archived: isArchive(item),
                                          matches: tab == .matches ? Topic.allCases.filter { interests.contains($0.id) && item.categories.contains($0.id) } : [],
                                          showEventDate: tab == .live && liveFilter == .changes,
                                          openDetail: { selectedInvitation = item },
@@ -355,7 +380,7 @@ struct RadarHome: View {
                 .foregroundStyle(RadarPalette.soft)
                 .fixedSize(horizontal: false, vertical: true)
             if let catalog {
-                Label("\(catalog.entries.count) Beta-Einladungen im Katalog", systemImage: "square.stack.3d.up")
+                Label("\(catalog.entries.count) Einladungen inkl. Archiv", systemImage: "square.stack.3d.up")
                     .font(.caption.weight(.semibold))
                     .padding(.top, 3)
                     .foregroundStyle(.white.opacity(0.90))
@@ -786,6 +811,7 @@ private struct RadarRow: View {
     let item: Invitation
     let saved: Bool
     let record: TrackerRecord?
+    let archived: Bool
     let matches: [Topic]
     let showEventDate: Bool
     let openDetail: () -> Void
@@ -819,7 +845,12 @@ private struct RadarRow: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(saved ? "Aus Merkliste entfernen" : "Auf Merkliste setzen")
             }
-            AvailabilityBadge(value: record?.current ?? .unknown)
+            if archived {
+                Label("Archiv · nicht bestätigt", systemImage: "archivebox")
+                    .font(.caption.weight(.semibold)).foregroundStyle(RadarPalette.soft)
+            } else {
+                AvailabilityBadge(value: record?.current ?? .unknown)
+            }
             if let date = showEventDate ? record?.history.first?.observedAt : record?.checkedAt {
                 Text((showEventDate ? "Wechsel erkannt: " : "Geprüft: ") + date.formatted(date: .abbreviated, time: .shortened))
                     .font(.caption).foregroundStyle(RadarPalette.soft)
@@ -893,6 +924,7 @@ private struct InvitationDetail: View {
     @AppStorage("radar.bookmarks") private var storedBookmarks = ""
     @State private var checking = false
     @State private var probeFailed = false
+    @State private var showAllEvents = false
     @State private var refreshCount = 0
     let item: Invitation
     @ObservedObject var tracker: RadarTracker
@@ -916,16 +948,20 @@ private struct InvitationDetail: View {
                                     .labelStyle(.iconOnly).buttonStyle(.glass)
                             }
                         }
-                        if probeFailed {
-                            Text("Gerade nicht prüfbar. Die letzte bestätigte Beobachtung bleibt im Verlauf.")
+                        if item.archived == true && tracker.record(item.id) == nil {
+                            Text("Archivierte öffentliche Einladung. Ob sie noch funktioniert, ist nicht bestätigt.")
                                 .font(.footnote).foregroundStyle(RadarPalette.soft)
                         }
-                        historyTable
+                        if probeFailed {
+                            Text(tracker.record(item.id) == nil ? "Noch kein Status bestätigt." : "Gerade nicht prüfbar. Die letzte bestätigte Beobachtung bleibt im Verlauf.")
+                                .font(.footnote).foregroundStyle(RadarPalette.soft)
+                        }
                         HStack(spacing: 10) {
                             JoinButton(item: item)
                             Button(saved ? "Gemerkt" : "Merken", systemImage: saved ? "bookmark.fill" : "bookmark", action: toggleSave)
                                 .buttonStyle(.glass)
                         }
+                        historyTable
                         Text("Was kann die App?").font(.title3.bold())
                         Text(item.descriptionText).font(.body).foregroundStyle(RadarPalette.soft)
                         if let notes = item.releaseNotes, !notes.isEmpty {
@@ -977,7 +1013,7 @@ private struct InvitationDetail: View {
             historyLine("Status", "Beobachtet am")
                 .fontWeight(.bold).accessibilityAddTraits(.isHeader)
             if let record, !record.history.isEmpty {
-                ForEach(record.history, id: \.self) { event in
+                ForEach(Array(record.history.prefix(showAllEvents ? record.history.count : 6)), id: \.self) { event in
                     Divider()
                     switch event.status {
                     case .available: historyLine("Offen", time(event.observedAt))
@@ -985,6 +1021,13 @@ private struct InvitationDetail: View {
                     case .closed: historyLine("Geschlossen", time(event.observedAt))
                     case .unknown: EmptyView()
                     }
+                }
+                if record.history.count > 6 {
+                    Button(showAllEvents ? "Weniger anzeigen" : "Alle \(record.history.count) Beobachtungen anzeigen") {
+                        showAllEvents.toggle()
+                    }
+                    .buttonStyle(.glass)
+                    .controlSize(.small)
                 }
             } else {
                 Text("Für diese Einladung gibt es noch keine bestätigten Beobachtungen.")
