@@ -1,3 +1,14 @@
+Public link directory sources:
+
+- Awesome TestFlight App List: https://github.com/pluwen/awesome-testflight-link
+- TestFlighty: https://github.com/manhnh97/testflighty
+
+Both upstream repositories distribute their lists under this MIT notice.
+Currently verifiable app identities and icons come from their public Apple
+TestFlight invitation pages. Archived names and codes come from the upstream
+Awesome TestFlight App List and cite their respective Git revision. Archive
+entries do not claim current availability.
+
 MIT License
 
 Copyright (c) 2019 普鲁文

@@ -61,7 +61,7 @@ jobs:
           }
           if test -z "$parent"; then
             python3 scripts/track.py --snapshot "$work/status.json" --deadline 75
-            publish_snapshot
+          else
+            python3 scripts/track.py --snapshot "$work/status.json"
           fi
-          python3 scripts/track.py --snapshot "$work/status.json"
           publish_snapshot

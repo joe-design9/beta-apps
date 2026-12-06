@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """Refresh the independent app's catalog from public links and Apple pages."""
+import argparse
 import concurrent.futures as cf
 import datetime as dt
 import hashlib
 import html
 import json
 import re
+import sqlite3
+import subprocess
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -42,6 +46,16 @@ def get(url):
         if result.geturl().split("/")[2] != url.split("/")[2]:
             raise ValueError("Unexpected redirect")
         return result.read().decode("utf-8", "replace")
+
+def get_directory(url):
+    for attempt in range(3):
+        try:
+            return get(url)
+        except (OSError, ValueError):
+            if attempt == 2:
+                raise
+            time.sleep(2 * (attempt + 1))
+
 
 def plain(value):
     """Treat invitation contents as data; return normalized plain text only."""
@@ -84,11 +98,20 @@ def check(item):
             page = get(APPLE + code)
             break
         except urllib.error.HTTPError as error:
-            if error.code not in (408, 429, 500, 502, 503, 504) or attempt == 1:
+            if error.code == 429:
+                # Honor Apple throttling instead of immediately trying the link again.
+                delay = error.headers.get("Retry-After", "")
+                time.sleep(min(60, int(delay)) if delay.isdigit() else 15)
+                return None
+            if error.code not in (408, 500, 502, 503, 504) or attempt == 1:
                 return None
         except (OSError, ValueError):
             if attempt == 1:
                 return None
+    return parse_invitation(code, label, page)
+
+
+def parse_invitation(code, label, page):
     match = re.search(r"<title>\s*Join the (.+?) beta\s*[-–]\s*TestFlight\s*[-–]\s*Apple\s*</title>", page, re.I | re.S)
     platform = re.search(r'<meta property="og:description" content="([^"]*)"', page, re.I)
     if not match or not platform or not re.search(r"\biOS\b|\biPhone\b", platform[1], re.I):
@@ -131,6 +154,12 @@ def verify(data):
     entries = data["entries"]
     assert dt.date.fromisoformat(data["checkedAt"])
     assert len(entries) >= 20
+    assert all(
+        (not x.get("archived") and "archiveRevision" not in x)
+        or (x.get("archived") is True and re.fullmatch(r"[a-f0-9]{40}", x.get("archiveRevision", ""))
+            and not any(key in x for key in ("iconURL", "summary", "releaseNotes")))
+        for x in entries
+    )
     assert len({x["id"] for x in entries}) == len(entries)
     assert all(re.fullmatch(r"[a-zA-Z0-9]{8}", x["id"]) and x["name"] and x["categories"] and set(x["categories"]) <= set(RULES) | {"other", "agents"} for x in entries)
     assert len({t for x in entries for t in x["categories"]}) >= 8
@@ -138,7 +167,8 @@ def verify(data):
     assert all(is_publishable_summary(x["summary"]) and not re.search(r"[<>]", x["summary"]) for x in entries if "summary" in x)
     icons = sum("iconURL" in x for x in entries)
     descriptions = sum("summary" in x for x in entries)
-    print(f"{len(entries)} validated catalog records ({icons} official icons, {descriptions} developer excerpts)")
+    archived = sum(x.get("archived") is True for x in entries)
+    print(f"{len(entries)} validated catalog records ({archived} archived, {icons} official icons, {descriptions} developer excerpts)")
 
 def append_curated(existing):
     items = json.loads(CURATED.read_text())
@@ -151,7 +181,7 @@ def append_curated(existing):
             return None
         item = check((code, expected))
         if not item or expected.casefold() not in item["name"].casefold():
-            print(f"Skipped {code}: {expected} did not have a matching open iPhone invitation")
+            print(f"Skipped {code}: {expected} did not have a matching public iPhone invitation")
             return None
         item["categories"] = [topic, "ai"] if topic == "agents" else [topic]
         item["summary"] = description
@@ -168,46 +198,153 @@ def write_catalog(entries):
     data = {"checkedAt": dt.datetime.now(dt.timezone.utc).date().isoformat(),
             "entries": sorted(entries, key=lambda x: (x["name"].casefold(), x["id"]))}
     verify(data)
-    OUT.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+    tmp = OUT.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+    tmp.replace(OUT)
 
 
-if __name__ == "__main__":
-    if "--check" in sys.argv:
-        verify(json.loads(OUT.read_text()))
-        sys.exit()
-    existing = json.loads(OUT.read_text())["entries"] if OUT.exists() else []
-    additions = append_curated(existing)
-    print(f"Added {len(additions)} curated invitations", flush=True)
-    for item in additions:
-        print(f'{item["categories"][0]}: {item["name"]} ({item["id"]})', flush=True)
-    if "--append-curated" in sys.argv:
-        write_catalog(existing + additions)
-        sys.exit()
-    ios = get(SEED).split("## iOS App List", 1)[1].split("## iPadOS App List", 1)[0]
-    rows = re.findall(r"^\|\s*([^|]+?)\s*\|[^|]*https://testflight\.apple\.com/join/([a-zA-Z0-9]{8})[^|]*\|\s*[YFN]\s*\|", ios, re.M)
-    candidates = {code: name for name, code in rows}
+def invitation_candidates(all_supplement=False):
+    ios = get_directory(SEED).split("## iOS App List", 1)[1].split("## iPadOS App List", 1)[0]
+    rows = re.findall(
+        r"^\|\s*([^|]+?)\s*\|[^|]*https://testflight\.apple\.com/join/([a-zA-Z0-9]{8})[^|]*\|\s*([YFN])\s*\|",
+        ios, re.M,
+    )
+    candidates = {code: name for name, code, status in rows if status != "N"}
+    archived = {code: name for name, code, status in rows if status == "N"}
     extra = {}
     for label, code in re.findall(
         r"^\|\s*([^|]+?)<br\s*/?>https://testflight\.apple\.com/join/([A-Za-z0-9]{8})\s*\|",
-        get(SUPPLEMENT), re.M,
+        get_directory(SUPPLEMENT), re.M,
     ):
         if code not in candidates:
             extra[code] = label
-    # A stable sample across app names, rather than overloading the public
-    # service by rechecking thousands of historic links every refresh.
-    for code in sorted(extra, key=lambda value: hashlib.sha256(value.encode()).digest())[:SUPPLEMENT_LIMIT]:
-        candidates[code] = extra[code]
-    retained = existing + additions
-    known = {item["id"] for item in retained}
-    candidates = {code: label for code, label in candidates.items() if code not in known}
-    print(f"Checking {len(candidates)} new Apple invitation pages", flush=True)
-    results = []
-    with cf.ThreadPoolExecutor(max_workers=16) as pool:
-        pending = [pool.submit(check, item) for item in candidates.items()]
-        for count, future in enumerate(cf.as_completed(pending), 1):
-            item = future.result()
-            if item:
-                results.append(item)
-            if count % 200 == 0:
-                print(f"Checked {count}/{len(pending)} pages; kept {len(results)}", flush=True)
-    write_catalog(retained + results)
+    ordered = sorted(extra, key=lambda value: hashlib.sha256(value.encode()).digest())
+    if not all_supplement:
+        ordered = ordered[:SUPPLEMENT_LIMIT]
+    return candidates | {code: extra[code] for code in ordered} | archived
+
+
+def expand(existing, target=None):
+    known = {item["id"] for item in existing}
+    names = {item["name"].casefold() for item in existing}
+    candidates = [(code, label) for code, label in invitation_candidates(target is not None).items() if code not in known]
+    print(f"{len(candidates)} candidate links; verifying public Apple invitation pages", flush=True)
+    retained = existing.copy()
+    # Process bounded batches and stop when the requested size is reached,
+    # rather than making thousands of unnecessary requests to TestFlight.
+    with cf.ThreadPoolExecutor(max_workers=12) as pool:
+        for start in range(0, len(candidates), 72):
+            if target is not None and len(retained) >= target:
+                break
+            batch = candidates[start:start + 72]
+            for item in pool.map(check, batch):
+                if item and item["name"].casefold() not in names:
+                    retained.append(item)
+                    names.add(item["name"].casefold())
+            print(f"Checked {start + len(batch)}/{len(candidates)} pages; catalog at {len(retained)}", flush=True)
+            if len(retained) != len(existing):
+                write_catalog(retained)
+    return retained
+
+
+def archive_ios(existing, repo, target=None):
+    """Use only the explicitly labeled iOS section of the MIT upstream."""
+    def git(*args):
+        return subprocess.check_output(["git", "-C", str(repo), *args], text=True)
+    origin = git("remote", "get-url", "origin").strip().rstrip("/")
+    if origin not in ("https://github.com/pluwen/awesome-testflight-link.git",
+                      "https://github.com/pluwen/awesome-testflight-link"):
+        raise ValueError("archive source must be a clone of the attributed Awesome TestFlight App List")
+    revisions = {}
+    for line in git("log", "--format=%H %cs", "--", "README.md").splitlines():
+        sha, date = line.split()
+        revisions.setdefault(date[:7], sha)
+    ids = {x["id"] for x in existing}
+    names = {x["name"].casefold() for x in existing}
+    archive = []
+    def add(raw_name, code, sha, gaming=False):
+        if not raw_name or not code or not re.fullmatch(r"[A-Za-z0-9]{8}", code):
+            return
+        name = plain(re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", raw_name)).strip("*")
+        if code in ids or name.casefold() in names or not 1 <= len(name) <= 160 or re.search(r"https?://|@", name):
+            return
+        tags = [key for key, pattern in RULES.items() if re.search(pattern, name, re.I)]
+        if gaming and "gaming" not in tags:
+            tags.append("gaming")
+        archive.append(dict(id=code, name=name, categories=tags or ["other"], archived=True, archiveRevision=sha))
+        ids.add(code)
+        names.add(name.casefold())
+    def reached():
+        return target is not None and len(existing) + len(archive) >= target
+    for sha in revisions.values():
+        readme = git("show", sha + ":README.md")
+        start = re.search(r"^## iOS App List\s*$", readme, re.M | re.I)
+        if not start:
+            continue
+        body = re.split(r"^#{1,3} .*?(?:iPadOS App List|macOS App List|tvOS App List|visionOS App List|Signup App List).*?$",
+                        readme[start.end():], maxsplit=1, flags=re.M | re.I)[0]
+        for raw_name, code in re.findall(
+            r"^\|\s*([^|]+?)\s*\|[^|]*https://testflight\.apple\.com/join/([A-Za-z0-9]{8})[^|]*\|",
+            body, re.M,
+        ):
+            add(raw_name, code, sha)
+            if reached():
+                return existing + archive
+
+    # The upstream project used an SQLite catalog before links.json.
+    # Read only its explicit iOS tables (never macOS or uncategorized rows).
+    database_path = "db/sqlite3.db"
+    db_revisions = git("log", "--format=%H", "--", database_path).splitlines()
+    seen_blobs = set()
+    with subprocess.Popen(["git", "-C", str(repo), "cat-file", "--batch"],
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
+        for sha in db_revisions:
+            proc.stdin.write(f"{sha}:{database_path}\n".encode())
+            proc.stdin.flush()
+            header = proc.stdout.readline().split()
+            if len(header) != 3 or header[1] != b"blob":
+                continue
+            blob, _, size = header
+            payload = proc.stdout.read(int(size))
+            proc.stdout.read(1)  # git cat-file record separator
+            if blob in seen_blobs:
+                continue
+            seen_blobs.add(blob)
+            with sqlite3.connect(":memory:") as db:
+                db.deserialize(payload)
+                tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+                for table in ("ios", "ios_game"):
+                    if table not in tables:
+                        continue
+                    for name, code in db.execute(f"SELECT app_name, testflight_link FROM {table}"):
+                        add(name, code, sha, gaming=table == "ios_game")
+                        if reached():
+                            proc.stdin.close()
+                            return existing + archive
+        proc.stdin.close()
+    return existing + archive
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="validate the bundled catalog offline")
+    mode.add_argument("--append-curated", action="store_true", help="add only missing curated invitations")
+    mode.add_argument("--target-count", type=int, help="expand until at least this many invitations are listed")
+    mode.add_argument("--append-archive", type=Path, help="add historical iOS links from the attributed upstream git clone")
+    args = parser.parse_args()
+    if args.check:
+        verify(json.loads(OUT.read_text()))
+        sys.exit()
+    existing = json.loads(OUT.read_text())["entries"] if OUT.exists() else []
+    if args.append_archive:
+        write_catalog(archive_ios(existing, args.append_archive, 1501))
+        sys.exit()
+    additions = append_curated(existing)
+    print(f"Added {len(additions)} curated invitations", flush=True)
+    entries = existing + additions
+    if not args.append_curated and (args.target_count is None or len(entries) < args.target_count):
+        entries = expand(entries, args.target_count)
+    write_catalog(entries)
+    if args.target_count is not None and len(entries) < args.target_count:
+        sys.exit(f"Reached only {len(entries)} validated invitations of {args.target_count} requested")
