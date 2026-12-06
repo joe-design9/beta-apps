@@ -2,13 +2,15 @@
 
 Eigenständige native iPhone-App für öffentliche TestFlight-Einladungen. Unabhängig von Apple und Playtest Vault. Kein Konto in Beta Radar nötig.
 
-- **Beim ersten Start:** Interessen aus 15 Themen auswählen oder direkt alle Betas ansehen.
-- **Für dich:** nach Treffern mit deinen Interessen sortierte Empfehlungen.
+- **Beim ersten Start:** Interessen aus 16 Themen auswählen oder direkt alle Betas ansehen.
+- **Für dich:** Empfehlungen nach deinen Interessen und bestätigten freien Plätzen. Jede Karte nennt die passenden Themen.
 - **Entdecken:** alle Einladungen mit Themenfiltern und Suche.
 - **App-Details:** Offizielle App-Icons und öffentliche Beschreibungen, soweit verfügbar.
 - **Was ist neu?:** [Offizielle Versionshinweise](CHANGELOG.md) erscheinen beim ersten Start pro Version.
+- **Live:** bestätigte freie Plätze, zuletzt beobachtete Statuswechsel oder alle geprüften Einladungen.
+- **Statusverlauf:** pro Beta die letzte bestätigte Prüfung und wann sie zuletzt offen, voll oder geschlossen gesehen wurde.
 - **Merkliste:** lokal gespeicherte Favoriten.
-- **Join:** öffnet die offizielle Apple-Einladung für TestFlight. Apple entscheidet über verfügbare Plätze und Berechtigung. Der Katalog ist offline verfügbar; die Platzanzeige prüft sichtbare Einladungen bei Apple, speichert das Ergebnis kurz und lässt sich in den Details neu abfragen.
+- **Join:** öffnet die offizielle Apple-Einladung für TestFlight. Apple entscheidet über verfügbare Plätze und Berechtigung. Der Katalog ist offline verfügbar; die Platzanzeige verwendet den Tracker. In den Beta-Details kannst du direkt bei Apple neu prüfen.
 - **Design:** echtes SwiftUI Liquid Glass, Dark Mode, eigenes Radar-Icon und drei originale Hintergrundbilder. iOS 26 oder neuer.
 
 ## Auf einem iPhone starten
@@ -33,4 +35,16 @@ Beim ersten Start zwei Themen auswählen, dann „Für dich“ prüfen. Unter �
 
 ### Spiele und KI-Agenten ergänzen
 
-`python3 scripts/catalog.py --append-curated` prüft die kuratierte Liste erneut bei Apple und ergänzt passende öffentliche iPhone-Einladungen. Vorhandene Datensätze bleiben unverändert. „KI-Agenten“ ist ein eigener Filter; die neuen Agenten erscheinen zusätzlich unter „KI & Assistenten“. Der Platzstatus wird weiterhin live bei Apple geprüft.
+`python3 scripts/catalog.py --append-curated` prüft die kuratierte Liste erneut bei Apple und ergänzt passende öffentliche iPhone-Einladungen. Vorhandene Datensätze bleiben unverändert. „KI-Agenten“ ist ein eigener Filter; die neuen Agenten erscheinen zusätzlich unter „KI & Assistenten“. Diese Funktion verändert keine vorhandenen Einladungen.
+
+
+## Live-Tracker
+
+Der Workflow **TestFlight Live Tracker** prüft die öffentlichen TestFlight-Seiten ungefähr alle 30 Minuten, auch wenn die App geschlossen ist. GitHub kann die Ausführung verzögern. Er schreibt nur bestätigte Apple-Antworten in `tracker-data/status.json` und protokolliert je Einladung bis zu 24 beobachtete Übergänge. Bei Rate-Limits bricht der Abruf ab. Netzwerkfehler, abgelaufene Verbindungen und nicht erkennbare Seiten werden nie als „geschlossen“ gespeichert.
+
+- Die App ruft den öffentlichen Statusstand im Vordergrund regelmäßig ab. Wenn eine Prüfung mehr als zwei Stunden zurückliegt, steht dort „Nicht aktuell bestätigt“. Der bisherige Verlauf bleibt sichtbar.
+- Das Öffnen eines Beta-Details fragt den Status zusätzlich direkt bei Apple ab. Solange das Detail aktiv ist, wird etwa alle 90 Sekunden geprüft. Die letzten eigenen Beobachtungen bleiben lokal gespeichert.
+- Uhrzeiten zeigen immer, **wann ein Status beobachtet wurde**, nicht wann er tatsächlich wechselte. Es gibt keine Daten aus der Zeit vor dem ersten Check. Kurze Öffnungen zwischen den Checks kann der Tracker verpassen.
+- Die öffentliche Datei enthält nur Einladungscodes, beobachtete Status und Prüfuhrzeiten. Interessen und Merkliste bleiben auf dem Gerät.
+
+Tests: `python3 -m unittest discover -s scripts -p 'test_track.py'`, `./scripts/test-history.sh` und `bash scripts/test-availability.sh`. Der Simulator-Smoke-Test erfasst zusätzlich Live-Tab und Verlauf.

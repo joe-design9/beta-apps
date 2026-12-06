@@ -1,4 +1,12 @@
-# Offizielle Versionshinweise · Beta Radar
+# Versionshinweise
+
+## 1.5 · 7. Dezember 2026
+
+- Neuer Live-Tab für offene Plätze, bestätigte Statuswechsel und geprüfte Einladungen.
+- Jede Beta zeigt ihren Verlauf und die letzte offene, volle oder geschlossene Beobachtung mit Uhrzeit. Alte Prüfdaten werden sichtbar von aktuellen unterschieden.
+- „Für dich“ gewichtet Interessen und bestätigte freie Plätze und erklärt die Treffer.
+- Mehr eindeutige TestFlight-Betas. Frühere Einträge und Merkliste bleiben erhalten.
+- Weniger Hintergrundabfragen beim Scrollen, verständlichere Zustände bei Offline-Fehlern und synchronisierte Lesezeichen in den Details.
 
 ## 1.4
 - 14 neue Spiele, darunter Moonrise Racing, Fellvault und Freight Fate; dazu 7 KI-Agenten-Betas.

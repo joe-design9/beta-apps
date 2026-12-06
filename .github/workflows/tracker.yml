@@ -1,0 +1,57 @@
+name: TestFlight Live Tracker
+on:
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/tracker.yml'
+      - 'scripts/track.py'
+      - 'RadarBeta/Catalog.json'
+permissions:
+  contents: read
+concurrency:
+  group: beta-radar-public-tracker
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test status parsing and history
+        run: python3 -m unittest discover -s scripts -p 'test_track.py'
+      - name: Observe public TestFlight invitations
+        shell: bash
+        run: |
+          set -euo pipefail
+          ref=refs/heads/tracker-data
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          parent=''
+          if git ls-remote --exit-code origin "$ref" >/dev/null; then
+            git fetch --no-tags --depth=1 origin "$ref"
+            parent="$(git rev-parse FETCH_HEAD)"
+            git show "$parent:status.json" > "$work/status.json"
+            cp "$work/status.json" "$work/previous.json"
+          else
+            result=$?
+            test "$result" = 2
+          fi
+          python3 scripts/track.py --snapshot "$work/status.json"
+          if ! test -s "$work/status.json" || cmp -s "$work/status.json" "$work/previous.json"; then
+            exit 0
+          fi
+          blob="$(git hash-object -w "$work/status.json")"
+          tree="$(printf '100644 blob %s\tstatus.json\n' "$blob" | git mktree)"
+          args=()
+          if test -n "$parent"; then args=(-p "$parent"); fi
+          commit="$(git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit-tree "$tree" "${args[@]}" -m 'Record observed TestFlight statuses')"
+          git push origin "$commit:$ref"
