@@ -108,19 +108,20 @@ enum Topic: String, CaseIterable, Identifiable {
 
 struct RadarHome: View {
     private enum Section: String, CaseIterable, Identifiable {
-        case matches = "Für dich", explore = "Entdecken", saved = "Merkliste"
+        case matches = "Für dich", explore = "Entdecken", live = "Live", saved = "Merkliste"
         var id: Self { self }
         var artwork: String {
             switch self {
             case .matches: "AtlasAurora"
-            case .explore: "AtlasEmber"
+            case .explore, .live: "AtlasEmber"
             case .saved: "AtlasMint"
             }
         }
         var icon: String {
             switch self {
             case .matches: "sparkles"
-            case .explore: "dot.radiowaves.left.and.right"
+            case .explore: "square.grid.2x2"
+            case .live: "waveform.path"
             case .saved: "bookmark"
             }
         }
@@ -130,6 +131,9 @@ struct RadarHome: View {
     @AppStorage("radar.topics") private var storedTopics = ""
     @AppStorage("radar.bookmarks") private var storedBookmarks = ""
     @AppStorage("radar.seenRelease") private var seenRelease = ""
+    @Environment(\.scenePhase) private var scenePhase
+    @StateObject private var tracker = RadarTracker()
+    @State private var liveFilter: LiveFilter = .open
     @State private var showRelease = false
     @State private var selectedInvitation: Invitation?
     @State private var section: Section = .matches
@@ -144,24 +148,56 @@ struct RadarHome: View {
     private var interests: Set<String> { Set(storedTopics.split(separator: ",").map(String.init)) }
     private var bookmarks: Set<String> { Set(storedBookmarks.split(separator: ",").map(String.init)) }
     private var entries: [Invitation] { catalog?.entries ?? [] }
+    private enum LiveFilter: String, CaseIterable {
+        case open = "Plätze frei", changes = "Statuswechsel", tracked = "Alle geprüften"
+    }
+
     private func visible(for tab: Section) -> [Invitation] {
         let q = (queries[tab] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let chosen = interests
+        let saved = bookmarks
         let result = entries.filter { item in
-            if tab == .saved && !bookmarks.contains(item.id) { return false }
+            if tab == .saved && !saved.contains(item.id) { return false }
             if tab == .explore, let topic, !item.categories.contains(topic.rawValue) { return false }
+            if tab == .matches && !chosen.isEmpty && chosen.isDisjoint(with: item.categories) { return false }
+            if tab == .live {
+                guard let record = tracker.record(item.id) else { return false }
+                switch liveFilter {
+                case .open: if record.current != .available { return false }
+                case .changes: if record.history.count < 2 { return false }
+                case .tracked: break
+                }
+            }
             return q.isEmpty || item.name.localizedStandardContains(q)
                 || (item.summary?.localizedStandardContains(q) ?? false)
                 || item.categories.contains { (Topic(rawValue: $0)?.name ?? "").localizedStandardContains(q) }
         }
-        if tab == .matches && !interests.isEmpty {
-            return result.filter { overlap($0) > 0 }.sorted {
-                let left = overlap($0), right = overlap($1)
-                return left == right ? $0.name.localizedStandardCompare($1.name) == .orderedAscending : left > right
+        if tab == .matches, !chosen.isEmpty {
+            let scored = result.map { item in
+                let matches = chosen.intersection(item.categories).count
+                let availability = tracker.record(item.id)?.current ?? .unknown
+                return (item, matches * 20 + availability.recommendationWeight)
             }
+            return scored.sorted { lhs, rhs in
+                lhs.1 == rhs.1 ? nameOrder(lhs.0, rhs.0) : lhs.1 > rhs.1
+            }.map { $0.0 }
+        }
+        if tab == .live {
+            return result.map { item in
+                let record = tracker.record(item.id)
+                let date = liveFilter == .tracked ? record?.checkedAt : record?.history.first?.observedAt
+                return (item, date ?? .distantPast)
+            }.sorted { lhs, rhs in
+                lhs.1 == rhs.1 ? nameOrder(lhs.0, rhs.0) : lhs.1 > rhs.1
+            }.map { $0.0 }
         }
         return result
     }
-    private func overlap(_ item: Invitation) -> Int { interests.intersection(item.categories).count }
+
+    private func nameOrder(_ lhs: Invitation, _ rhs: Invitation) -> Bool {
+        let comparison = lhs.name.localizedStandardCompare(rhs.name)
+        return comparison == .orderedSame ? lhs.id < rhs.id : comparison == .orderedAscending
+    }
 
     var body: some View {
         Group {
@@ -188,7 +224,7 @@ struct RadarHome: View {
             }
         }) { about }
         .sheet(item: $selectedInvitation) { item in
-            InvitationDetail(item: item, saved: bookmarks.contains(item.id),
+            InvitationDetail(item: item, tracker: tracker,
                              toggleSave: { toggleBookmark(item) })
         }
         .sheet(isPresented: $showRelease, onDismiss: { seenRelease = RadarRelease.version }) {
@@ -197,10 +233,24 @@ struct RadarHome: View {
         .onChange(of: onboarded, initial: true) {
             if onboarded && seenRelease != RadarRelease.version { showRelease = true }
         }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            while !Task.isCancelled {
+                await tracker.refresh()
+                do { try await Task.sleep(for: .seconds(60)) } catch { break }
+            }
+        }
         .task {
             do {
                 catalog = try Catalog.bundled()
                 loadFailed = false
+                #if DEBUG
+                if ProcessInfo.processInfo.arguments.contains("--smoke-live") { section = .live }
+                if ProcessInfo.processInfo.arguments.contains("--smoke-detail") {
+                    section = .live
+                    selectedInvitation = entries.first
+                }
+                #endif
             } catch {
                 loadFailed = true
             }
@@ -212,8 +262,11 @@ struct RadarHome: View {
             Tab("Für dich", systemImage: "sparkles", value: Section.matches) {
                 dashboard(for: .matches)
             }
-            Tab("Entdecken", systemImage: "dot.radiowaves.left.and.right", value: Section.explore) {
+            Tab("Entdecken", systemImage: "square.grid.2x2", value: Section.explore) {
                 dashboard(for: .explore)
+            }
+            Tab("Live", systemImage: "waveform.path", value: Section.live) {
+                dashboard(for: .live)
             }
             Tab("Merkliste", systemImage: "bookmark", value: Section.saved) {
                 dashboard(for: .saved)
@@ -232,6 +285,11 @@ struct RadarHome: View {
                     LazyVStack(alignment: .leading, spacing: 15) {
                         hero(for: tab)
                         if tab == .explore { categoryRail }
+                        if tab == .live { liveControls }
+                        if tab == .matches && !interests.isEmpty && !results.isEmpty {
+                            Text("Beste Treffer zuerst").font(.headline)
+                                .accessibilityAddTraits(.isHeader)
+                        }
                         Text("\(results.count) \(results.count == 1 ? "Beta" : "Betas")")
                             .font(.subheadline.monospaced().weight(.medium))
                             .foregroundStyle(.secondary)
@@ -243,10 +301,20 @@ struct RadarHome: View {
                             ProgressView("Katalog wird geladen")
                                 .frame(maxWidth: .infinity)
                         } else if results.isEmpty {
-                            empty(for: tab)
+                            if tab == .live {
+                                ContentUnavailableView(
+                                    liveFilter == .changes ? "Keine Statuswechsel gefunden" :
+                                        (liveFilter == .open ? "Keine freien Plätze bestätigt" : "Noch keine passenden Prüfungen"),
+                                    systemImage: "waveform.path",
+                                    description: Text("Die Ansicht zeigt nur bestätigte TestFlight-Beobachtungen.")
+                                )
+                            } else { empty(for: tab) }
                         } else {
                             ForEach(results) { item in
                                 RadarRow(item: item, saved: savedIDs.contains(item.id),
+                                         record: tracker.record(item.id),
+                                         matches: tab == .matches ? Topic.allCases.filter { interests.contains($0.id) && item.categories.contains($0.id) } : [],
+                                         showEventDate: tab == .live && liveFilter == .changes,
                                          openDetail: { selectedInvitation = item },
                                          toggleSave: { toggleBookmark(item) })
                             }
@@ -256,6 +324,7 @@ struct RadarHome: View {
                     .padding(.top, 8)
                     .padding(.bottom, 22)
                 }
+                .refreshable { await tracker.refresh(force: true) }
                 .searchable(text: Binding(get: { queries[tab, default: ""] }, set: { queries[tab] = $0 }), placement: .navigationBarDrawer(displayMode: .always), prompt: "App oder Thema suchen")
                 .scrollDismissesKeyboard(.interactively)
             }
@@ -310,9 +379,35 @@ struct RadarHome: View {
 
     private func heroSubtitle(for tab: Section) -> String {
         switch tab {
-        case .matches: interests.isEmpty ? "Öffentliche Einladungen für dein iPhone." : "Betas passend zu deinen Interessen."
+        case .matches: interests.isEmpty ? "Wähle oben rechts deine Interessen für persönliche Tipps." : "Sortiert nach deinen Themen und bestätigten freien Plätzen."
         case .explore: "Entdecke den ganzen Katalog oder filtere nach einem Thema."
+        case .live: "Beobachtete TestFlight-Status und Statuswechsel, auch wenn die App geschlossen war."
         case .saved: "Deine gemerkten Einladungen an einem Ort."
+        }
+    }
+
+    private var liveControls: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Picker("Live-Ansicht", selection: $liveFilter) {
+                ForEach(LiveFilter.allCases, id: \.self) { filter in
+                    Text(filter.rawValue).tag(filter)
+                }
+            }
+            .pickerStyle(.segmented)
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: "clock.arrow.circlepath")
+                VStack(alignment: .leading, spacing: 4) {
+                    if let time = tracker.generatedAt {
+                        Text("Letzter Abruf bei TestFlight: " + time.formatted(date: .abbreviated, time: .shortened))
+                    } else {
+                        Text(tracker.loading ? "Tracker wird geladen …" : "Noch kein Online-Stand geladen.")
+                    }
+                    if tracker.offline { Text("Abruf fehlgeschlagen. Gespeicherte Prüfdaten sind weiter sichtbar.") }
+                    Text("Statuswechsel sind Erkennungszeiten, keine exakten Öffnungszeitpunkte.")
+                }
+            }
+            .font(.footnote)
+            .foregroundStyle(RadarPalette.soft)
         }
     }
 
@@ -435,8 +530,17 @@ private struct IconTile: View {
     }
 }
 
-private enum BetaAvailability: Equatable {
-    case available, full, closed, unknown
+private enum BetaAvailability: String, Codable {
+    case available = "open", full, closed, unknown
+
+    var recommendationWeight: Int {
+        switch self {
+        case .available: 12
+        case .unknown: 4
+        case .full: 2
+        case .closed: 0
+        }
+    }
 
     static func parse(_ html: String, code: String) -> Self {
         guard code.range(of: "^[A-Za-z0-9]{8}$", options: .regularExpression) != nil,
@@ -458,7 +562,7 @@ private enum BetaAvailability: Equatable {
         guard status.contains("to join the "), status.contains("open the link") else { return .unknown }
         let action = #"<a\b[^>]*\bhref\s*=\s*["']itms-beta://testflight\.apple\.com/join/"# + code
             + #"["'][^>]*>\s*View in TestFlight\s*</a\s*>"#
-        return section.range(of: action, options: [.regularExpression, .caseInsensitive]) == nil ? .unknown : .available
+        return section.range(of: action, options: .regularExpression) == nil ? .unknown : .available
     }
 }
 
@@ -520,62 +624,170 @@ private actor TestFlightAvailability {
     }
 }
 
+private struct TrackerEvent: Codable, Hashable {
+    let status: BetaAvailability
+    let observedAt: Date
+}
+
+private struct TrackerRecord: Codable {
+    let status: BetaAvailability
+    let checkedAt: Date
+    let lastOpenAt: Date?
+    let lastNotOpenAt: Date?
+    let lastFullAt: Date?
+    let lastClosedAt: Date?
+    let history: [TrackerEvent]
+
+    var current: BetaAvailability {
+        let age = Date().timeIntervalSince(checkedAt)
+        return age >= -300 && age < 7_200 ? status : .unknown
+    }
+
+    static func merge(_ first: Self?, _ second: Self?) -> Self? {
+        guard let first else { return second }
+        guard let second else { return first }
+        let newest = second.checkedAt >= first.checkedAt ? second : first
+        var history: [TrackerEvent] = []
+        let ascending = (first.history + second.history).sorted { $0.observedAt < $1.observedAt }
+        for event in ascending where event.status != .unknown {
+            if let last = history.last, last.status == event.status || last.observedAt == event.observedAt { continue }
+            history.append(event)
+        }
+        let open = [first.lastOpenAt, second.lastOpenAt].compactMap { $0 }.max()
+        let notOpen = [first.lastNotOpenAt, second.lastNotOpenAt].compactMap { $0 }.max()
+        return Self(status: newest.status, checkedAt: newest.checkedAt, lastOpenAt: open,
+                    lastNotOpenAt: notOpen,
+                    lastFullAt: [first.lastFullAt, second.lastFullAt].compactMap { $0 }.max(),
+                    lastClosedAt: [first.lastClosedAt, second.lastClosedAt].compactMap { $0 }.max(),
+                    history: Array(history.suffix(30).reversed()))
+    }
+
+    static func observation(_ status: BetaAvailability, at date: Date) -> Self {
+        Self(status: status, checkedAt: date, lastOpenAt: status == .available ? date : nil,
+             lastNotOpenAt: status == .available ? nil : date,
+             lastFullAt: status == .full ? date : nil, lastClosedAt: status == .closed ? date : nil,
+             history: [TrackerEvent(status: status, observedAt: date)])
+    }
+}
+
+private struct TrackerFeed: Codable {
+    let schemaVersion: Int
+    let generatedAt: Date
+    let entries: [String: TrackerRecord]
+}
+
+@MainActor
+private final class RadarTracker: ObservableObject {
+    @Published private var records: [String: TrackerRecord] = [:]
+    @Published private(set) var generatedAt: Date?
+    @Published private(set) var loading = false
+    @Published private(set) var offline = false
+    private var lastAttempt: Date?
+    private static let endpoint = URL(string: "https://raw.githubusercontent.com/joe-design9/beta-apps/tracker-data/status.json")!
+    private static let file = URL.cachesDirectory.appending(path: "beta-radar-tracker-v1.json")
+    private static let localKey = "radar.tracker.v1"
+    private var feed: TrackerFeed?
+    private var local: [String: TrackerRecord] = [:]
+    private let session: URLSession
+
+    init() {
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = 12
+        config.timeoutIntervalForResource = 20
+        config.requestCachePolicy = .reloadIgnoringLocalCacheData
+        session = URLSession(configuration: config)
+        if let data = try? Data(contentsOf: Self.file) { feed = Self.decode(data) }
+        if let data = UserDefaults.standard.data(forKey: Self.localKey),
+           let saved = try? JSONDecoder().decode([String: TrackerRecord].self, from: data) {
+            local = saved
+        }
+        rebuild()
+    }
+
+    func record(_ code: String) -> TrackerRecord? { records[code] }
+
+    func observe(_ result: BetaAvailability, code: String) {
+        guard result != .unknown else { return }
+        let probe = TrackerRecord.observation(result, at: Date())
+        local[code] = TrackerRecord.merge(local[code], probe)
+        if local.count > 250 {
+            let newest = local.sorted { $0.value.checkedAt > $1.value.checkedAt }.prefix(250)
+            local = Dictionary(uniqueKeysWithValues: newest.map { ($0.key, $0.value) })
+        }
+        if let data = try? JSONEncoder().encode(local) { UserDefaults.standard.set(data, forKey: Self.localKey) }
+        rebuild()
+    }
+
+    func refresh(force: Bool = false) async {
+        guard !loading, !Task.isCancelled else { return }
+        if !force, let lastAttempt, Date().timeIntervalSince(lastAttempt) < 45 { return }
+        loading = true
+        lastAttempt = Date()
+        defer { loading = false }
+        do {
+            let (data, response) = try await session.data(from: Self.endpoint)
+            guard !Task.isCancelled else { return }
+            guard let http = response as? HTTPURLResponse, http.statusCode == 200,
+                  http.url == Self.endpoint, let incoming = Self.decode(data) else {
+                offline = true
+                return
+            }
+            offline = false
+            if let feed, incoming.generatedAt < feed.generatedAt { return }
+            feed = incoming
+            try? data.write(to: Self.file, options: .atomic)
+            rebuild()
+        } catch {
+            if Task.isCancelled { lastAttempt = nil } else { offline = true }
+        }
+    }
+
+    private func rebuild() {
+        var merged = feed?.entries ?? [:]
+        for (code, record) in local { merged[code] = TrackerRecord.merge(merged[code], record) }
+        records = merged
+        generatedAt = feed?.generatedAt
+    }
+
+    private static func decode(_ data: Data) -> TrackerFeed? {
+        guard data.count <= 8_000_000 else { return nil }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        guard let decoded = try? decoder.decode(TrackerFeed.self, from: data), decoded.schemaVersion == 1 else { return nil }
+        return decoded
+    }
+}
+
 private struct AvailabilityBadge: View {
-    let item: Invitation
-    var manualRefresh = false
-    @State private var value: BetaAvailability?
-    @State private var refreshing = false
-    @State private var refreshCount = 0
+    let value: BetaAvailability
 
     private var label: (String, String, Color) {
-        if refreshing || value == nil { return ("Wird geprüft …", "clock", .secondary) }
         switch value {
         case .available: return ("Plätze frei", "checkmark.circle.fill", RadarPalette.lime)
         case .full: return ("Voll", "person.2.fill", .orange)
-        case .closed: return ("Nimmt niemanden auf", "lock.fill", .secondary)
-        case .unknown, .none: return ("Status unbekannt", "questionmark.circle", .secondary)
+        case .closed: return ("Geschlossen", "lock.fill", .secondary)
+        case .unknown: return ("Nicht aktuell bestätigt", "questionmark.circle", .secondary)
         }
     }
 
     var body: some View {
         let (title, symbol, tint) = label
-        HStack(spacing: 8) {
-            Label(title, systemImage: symbol)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(tint)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 5)
-                .background(tint.opacity(0.13), in: Capsule())
-                .accessibilityLabel("TestFlight-Platzstatus: " + title)
-            if manualRefresh {
-                Button("Status neu prüfen", systemImage: "arrow.clockwise") {
-                    refreshing = true
-                    refreshCount += 1
-                }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.glass)
-                .controlSize(.small)
-                .disabled(refreshing)
-                .accessibilityLabel("TestFlight-Platzstatus neu prüfen")
-            }
-        }
-        .task(id: refreshCount) {
-            guard let url = item.joinURL else { value = .unknown; refreshing = false; return }
-            // Avoid requests for rows the user scrolls past immediately.
-            if !manualRefresh {
-                do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
-            }
-            let checked = await TestFlightAvailability.shared.status(for: item.id, url: url, refresh: refreshCount > 0)
-            guard !Task.isCancelled else { return }
-            value = checked
-            refreshing = false
-        }
+        Label(title, systemImage: symbol)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(tint)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .background(tint.opacity(0.13), in: Capsule())
+            .accessibilityLabel("TestFlight-Platzstatus: " + title)
     }
 }
 
 private struct RadarRow: View {
     let item: Invitation
     let saved: Bool
+    let record: TrackerRecord?
+    let matches: [Topic]
+    let showEventDate: Bool
     let openDetail: () -> Void
     let toggleSave: () -> Void
     private var topics: [Topic] { item.categories.compactMap(Topic.init(rawValue:)) }
@@ -607,7 +819,15 @@ private struct RadarRow: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(saved ? "Aus Merkliste entfernen" : "Auf Merkliste setzen")
             }
-            AvailabilityBadge(item: item)
+            AvailabilityBadge(value: record?.current ?? .unknown)
+            if let date = showEventDate ? record?.history.first?.observedAt : record?.checkedAt {
+                Text((showEventDate ? "Wechsel erkannt: " : "Geprüft: ") + date.formatted(date: .abbreviated, time: .shortened))
+                    .font(.caption).foregroundStyle(RadarPalette.soft)
+            }
+            if !matches.isEmpty {
+                Label("Passt zu: " + matches.map(\.name).joined(separator: ", "), systemImage: "sparkles")
+                    .font(.caption.weight(.medium)).foregroundStyle(RadarPalette.lime)
+            }
             Text(item.descriptionText)
                 .font(.subheadline)
                 .foregroundStyle(RadarPalette.soft)
@@ -669,8 +889,14 @@ private struct JoinButton: View {
 
 private struct InvitationDetail: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("radar.bookmarks") private var storedBookmarks = ""
+    @State private var checking = false
+    @State private var probeFailed = false
+    @State private var refreshCount = 0
     let item: Invitation
-    let saved: Bool
+    @ObservedObject var tracker: RadarTracker
+    private var saved: Bool { storedBookmarks.split(separator: ",").contains(Substring(item.id)) }
     let toggleSave: () -> Void
 
     var body: some View {
@@ -681,7 +907,20 @@ private struct InvitationDetail: View {
                     VStack(alignment: .leading, spacing: 18) {
                         IconTile(item: item, size: 82)
                         Text(item.name).font(.system(.largeTitle, design: .rounded, weight: .heavy))
-                        AvailabilityBadge(item: item, manualRefresh: true)
+                        HStack(spacing: 8) {
+                            AvailabilityBadge(value: tracker.record(item.id)?.current ?? .unknown)
+                            if checking {
+                                ProgressView().accessibilityLabel("TestFlight wird geprüft")
+                            } else {
+                                Button("Jetzt bei TestFlight prüfen", systemImage: "arrow.clockwise") { refreshCount += 1 }
+                                    .labelStyle(.iconOnly).buttonStyle(.glass)
+                            }
+                        }
+                        if probeFailed {
+                            Text("Gerade nicht prüfbar. Die letzte bestätigte Beobachtung bleibt im Verlauf.")
+                                .font(.footnote).foregroundStyle(RadarPalette.soft)
+                        }
+                        historyTable
                         HStack(spacing: 10) {
                             JoinButton(item: item)
                             Button(saved ? "Gemerkt" : "Merken", systemImage: saved ? "bookmark.fill" : "bookmark", action: toggleSave)
@@ -706,6 +945,64 @@ private struct InvitationDetail: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } } }
         }
+        .task(id: "\(scenePhase)-\(refreshCount)") {
+            guard scenePhase == .active, let url = item.joinURL else { return }
+            while !Task.isCancelled {
+                checking = true
+                let value = await TestFlightAvailability.shared.status(for: item.id, url: url, refresh: true)
+                guard !Task.isCancelled else { return }
+                probeFailed = value == .unknown
+                tracker.observe(value, code: item.id)
+                checking = false
+                do { try await Task.sleep(for: .seconds(90)) } catch { break }
+            }
+        }
+    }
+
+    private func time(_ date: Date?) -> String {
+        guard let date else { return "Noch nie beobachtet" }
+        return date.formatted(date: .abbreviated, time: .standard)
+    }
+
+    private var historyTable: some View {
+        let record = tracker.record(item.id)
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("Statusverlauf").font(.title3.bold())
+                .accessibilityAddTraits(.isHeader)
+            historyLine("Letzte bestätigte Prüfung", time(record?.checkedAt))
+            historyLine("Zuletzt offen", time(record?.lastOpenAt))
+            historyLine("Zuletzt voll", time(record?.lastFullAt))
+            historyLine("Zuletzt geschlossen", time(record?.lastClosedAt))
+            Divider()
+            historyLine("Status", "Beobachtet am")
+                .fontWeight(.bold).accessibilityAddTraits(.isHeader)
+            if let record, !record.history.isEmpty {
+                ForEach(record.history, id: \.self) { event in
+                    Divider()
+                    switch event.status {
+                    case .available: historyLine("Offen", time(event.observedAt))
+                    case .full: historyLine("Voll", time(event.observedAt))
+                    case .closed: historyLine("Geschlossen", time(event.observedAt))
+                    case .unknown: EmptyView()
+                    }
+                }
+            } else {
+                Text("Für diese Einladung gibt es noch keine bestätigten Beobachtungen.")
+                    .font(.footnote).foregroundStyle(RadarPalette.soft)
+            }
+            Text("Lokalzeit mit Sekunden. Die erste Zeile eines Status zeigt, wann er erkannt wurde. Kurze Öffnungen zwischen den Prüfungen können fehlen.")
+                .font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+
+    private func historyLine(_ label: String, _ detail: String) -> some View {
+        LabeledContent {
+            Text(detail).monospacedDigit()
+        } label: {
+            Text(label)
+        }
+        .font(.subheadline)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -818,11 +1115,11 @@ private struct RadarBackdrop: View {
 }
 
 private enum RadarRelease {
-    static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.4"
+    static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.5"
     static let notes: [(icon: String, title: String, subtitle: String)] = [
-        ("gamecontroller.fill", "Neue Games", "Mehr Rennspiele, Roguelikes und Indie-Betas mit öffentlichen TestFlight-Einladungen."),
-        ("person.2.fill", "KI-Agenten entdecken", "Der eigene Filter sammelt KI-Agenten und Apps, mit denen du deine Agenten unterwegs steuerst."),
-        ("magnifyingglass", "Suche bleibt erhalten", "Jeder Tab merkt sich seine Suche. Auf dem ersten Start kommen die Interessen vor den Patchnotes.")
+        ("square.stack.3d.up", "Größerer Katalog", "Mehr öffentliche Einladungen. Deine bisherigen Betas und Merkliste bleiben erhalten."),
+        ("sparkles", "Beste Betas für dich", "Deine Themen bestimmen, was oben landet. Bestätigte freie Plätze bringen passende Betas nach vorn."),
+        ("waveform.path", "Live-Tracker und Statusverlauf", "Sieh offene Plätze, erkannte Wechsel und die letzte offene oder nicht offene Prüfung pro Einladung.")
     ]
 }
 

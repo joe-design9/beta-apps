@@ -24,3 +24,9 @@ xcrun simctl io "$device" screenshot screenshots/01-whats-new.png
 xcrun simctl launch --terminate-running-process "$device" "$bundle" -radar.onboarded YES -radar.seenRelease "$version"
 sleep 5
 xcrun simctl io "$device" screenshot screenshots/02-dashboard.png
+xcrun simctl launch --terminate-running-process "$device" "$bundle" -radar.onboarded YES -radar.seenRelease "$version" --smoke-live
+sleep 5
+xcrun simctl io "$device" screenshot screenshots/03-live.png
+xcrun simctl launch --terminate-running-process "$device" "$bundle" -radar.onboarded YES -radar.seenRelease "$version" --smoke-detail
+sleep 5
+xcrun simctl io "$device" screenshot screenshots/04-history.png
