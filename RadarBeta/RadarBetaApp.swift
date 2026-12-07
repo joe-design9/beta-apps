@@ -1158,9 +1158,9 @@ private struct RadarBackdrop: View {
 }
 
 private enum RadarRelease {
-    static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.5"
+    static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.5.1"
     static let notes: [(icon: String, title: String, subtitle: String)] = [
-        ("square.stack.3d.up", "Größerer Katalog", "Mehr öffentliche Einladungen. Deine bisherigen Betas und Merkliste bleiben erhalten."),
+        ("square.stack.3d.up", "Über 1.500 Einladungen", "Neu sind unter anderem PocketPal AI, Shortwave und Podwise. Deine bisherigen Betas und deine Merkliste bleiben erhalten."),
         ("sparkles", "Beste Betas für dich", "Deine Themen bestimmen, was oben landet. Bestätigte freie Plätze bringen passende Betas nach vorn."),
         ("waveform.path", "Live-Tracker und Statusverlauf", "Sieh offene Plätze, erkannte Wechsel und die letzte offene oder nicht offene Prüfung pro Einladung.")
     ]

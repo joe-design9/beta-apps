@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-06",
+  "checkedAt": "2026-12-07",
   "entries": [
     {
       "id": "QKqitFwc",
@@ -580,6 +580,14 @@
       "summary": "The Aria Mobile Companion app provides wearers with the ability to directly interact with their Project Aria glasses, so that the glasses can perform functions such as update SW, connect to Wi-Fi, initiate recordings or show recording…"
     },
     {
+      "id": "YVxtZcBV",
+      "name": "Art Of War 3:RTS Strategy Game",
+      "categories": [
+        "gaming"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/42/86/62/428662fa-7ec4-1ad5-f7af-111c95d60271/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/152x152ia-80.png"
+    },
+    {
       "id": "2J53lBua",
       "name": "Art Wallpapers Daily",
       "categories": [
@@ -641,6 +649,14 @@
       ],
       "archived": true,
       "archiveRevision": "c35d26eca53817d86cccbd05cebd24bc3e963f2e"
+    },
+    {
+      "id": "33fiI1b4",
+      "name": "Audials Play - Radio & Podcast",
+      "categories": [
+        "audio"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/c5/98/88/c59888df-1fef-573c-576d-dc4b86599628/AudialsAppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/152x152ia-80.png"
     },
     {
       "id": "BPHZu6HA",
@@ -1227,6 +1243,16 @@
       "archiveRevision": "c35d26eca53817d86cccbd05cebd24bc3e963f2e"
     },
     {
+      "id": "lRLlrWSj",
+      "name": "BrickScan: AI Minifig Scanner",
+      "categories": [
+        "ai",
+        "tools"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/12/b8/dd/12b8ddaf-b4b5-c663-9e37-3abd5ce2dd08/AppIcon-0-0-1x_U007emarketing-0-11-0-85-220.png/152x152ia-80.png",
+      "summary": "Take images to identify Minifigures."
+    },
+    {
       "id": "wkPAMReO",
       "name": "Bricksee",
       "categories": [
@@ -1548,6 +1574,17 @@
       ],
       "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/ea/f6/4e/eaf64ef2-b5bb-e748-5a01-53f6c9f99e4d/AppIcon-0-0-1x_U007emarketing-0-11-0-85-220.png/152x152ia-80.png",
       "summary": "UAT build with expanse managers changes"
+    },
+    {
+      "id": "83Gcqneu",
+      "name": "CBTUAT",
+      "categories": [
+        "gaming",
+        "audio",
+        "reading"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/45/d1/3e/45d13e2c-8dd1-e1b9-e090-09438319f46a/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/152x152ia-80.png",
+      "summary": "This game is currently in an experimental beta development phase. The purpose of this release is to evaluate gameplay functionality, application performance, stability, and compatibility across iOS devices. Some features are still…"
     },
     {
       "id": "agC95OKT",
@@ -2116,6 +2153,17 @@
       ],
       "archived": true,
       "archiveRevision": "c35d26eca53817d86cccbd05cebd24bc3e963f2e"
+    },
+    {
+      "id": "hSN51ZAz",
+      "name": "Crownfields",
+      "categories": [
+        "gaming",
+        "ai",
+        "audio"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/95/cb/28/95cb2853-d587-3093-c68d-3f82039f40b4/AppIcon-0-0-1x_U007epad-0-11-0-85-220.png/152x152ia-80.png",
+      "summary": "Crownfields is a turn-based hex strategy game for iPhone. Both sides plan their moves at the same time, then the actions resolve together. This early alpha includes single-player battles against an AI opponent, a village screen, unit…"
     },
     {
       "id": "dU2r1pkq",
@@ -3422,6 +3470,15 @@
       "archiveRevision": "c35d26eca53817d86cccbd05cebd24bc3e963f2e"
     },
     {
+      "id": "x4qVrhGE",
+      "name": "Floor Plan & AI Home - CamPlan",
+      "categories": [
+        "ai"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/b2/56/d2/b256d2e5-ebc0-cb52-7227-1ba7c329d5fb/AppIcon-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/152x152ia-80.png",
+      "summary": "CamPlan provides the fastest way to create modern floor plans and interior concepts with the interior AI assistant and the LiDAR scanning features! Discover the future of interior architecture with this revolutionary app that combines…"
+    },
+    {
       "id": "R7lKtZdJ",
       "name": "Flow Work",
       "categories": [
@@ -3708,6 +3765,23 @@
       ],
       "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/3d/62/ff/3d62ff4c-5290-015c-d630-4be4caf5f8cb/AppIcon-0-0-1x_U007epad-0-11-0-85-220.png/152x152ia-80.png",
       "summary": "Galaxy Evolution의 세계에 오신 것을 환영합니다"
+    },
+    {
+      "id": "m4ZKHYMD",
+      "name": "Game Deals and Giveaways",
+      "categories": [
+        "gaming"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/fc/20/9a/fc209a9c-26f4-4fcf-217b-ff7d165d5c1a/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/152x152ia-80.png",
+      "summary": "Game Deals and Giveaways helps you compare PC game prices across stores, find free-to-keep giveaways and browse bundles. Check a game's price history, filter deals by store and region, and open a store page when you find an offer. The…"
+    },
+    {
+      "id": "wrnatuqR",
+      "name": "Game Deals Tracker: PSprices",
+      "categories": [
+        "gaming"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/dc/5d/f9/dc5df9a2-4e6f-da4a-1236-ded999ab7c2c/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/152x152ia-80.png"
     },
     {
       "id": "WdjtLFsf",
@@ -5137,6 +5211,15 @@
       "archiveRevision": "c35d26eca53817d86cccbd05cebd24bc3e963f2e"
     },
     {
+      "id": "a2wFVBFk",
+      "name": "Keyboard Beta",
+      "categories": [
+        "tools"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/34/12/3c/34123cd3-5772-5932-be21-1ac2969237da/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/152x152ia-80.png",
+      "summary": "Keyboard Beta turns your iPhone keyboard into a typewriter. Every key is a round cap on its own lever, with the sound of a real machine, and the caps wear in the more you type. It has word suggestions, autocorrect and dictation. It…"
+    },
+    {
       "id": "i46nqNAM",
       "name": "KeyboardKit",
       "categories": [
@@ -5666,6 +5749,15 @@
       "summary": "Lupora is your personal AI trainer: weekly plans built around your goals, your equipment, and how recovered you are. Chat with the trainer to shape your week, track workouts on your iPhone or Apple Watch with live heart rate, and log…"
     },
     {
+      "id": "7VS128LY",
+      "name": "Lysten: Podcast Player",
+      "categories": [
+        "audio"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/f3/01/11/f301117a-0814-14af-be43-3ec16ed1056c/AppIcon-0-0-1x_U007epad-0-1-P3-85-220.png/152x152ia-80.png",
+      "summary": "This is a Podcast app that is completely backed by CloudKit. The goal is to make it much more accessible to find and consume podcasts. The initial build is just a very simple app that has the basic functionality. Next step is to…"
+    },
+    {
       "id": "g8AtiB20",
       "name": "M2 Truyện",
       "categories": [
@@ -5753,6 +5845,14 @@
       ],
       "archived": true,
       "archiveRevision": "c35d26eca53817d86cccbd05cebd24bc3e963f2e"
+    },
+    {
+      "id": "SPfPsPTt",
+      "name": "Marionette VNC Screen Sharing",
+      "categories": [
+        "other"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/c4/74/c2/c474c2b9-7033-5c30-6a96-ba0899533bfb/AppIcon-0-0-1x_U007epad-0-1-sRGB-85-220.png/152x152ia-80.png"
     },
     {
       "id": "pglWN65b",
@@ -5880,6 +5980,14 @@
       ],
       "archived": true,
       "archiveRevision": "584fac75463a6626bdd92c7d133ffdedf49878d9"
+    },
+    {
+      "id": "3nBR4xdN",
+      "name": "MemoryPlugin - AI Memory",
+      "categories": [
+        "ai"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/71/f4/a4/71f4a400-454d-e931-5bb7-8997ac6b05ad/AppIcon-0-0-1x_U007epad-0-1-0-85-220.png/152x152ia-80.png"
     },
     {
       "id": "nnDAn7ZH",
@@ -6531,6 +6639,16 @@
       "summary": "App includes e-wallet feature that allows user to set up PIN, check statement, transfer money between wallets and to bank accounts"
     },
     {
+      "id": "w0InWGwo",
+      "name": "Mumble Note: AI Note Taker",
+      "categories": [
+        "ai",
+        "productivity"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/22/1e/c6/221ec6ca-c002-b1dc-2006-71e20c75d15e/AppIcon-0-0-1x_U007ephone-0-1-0-85-220.png/152x152ia-80.png",
+      "summary": "Capture Ideas Anytime, Anywhere with Mumble Note Transform fleeting thoughts into organized notes with Mumble Note, your AI-powered voice-to-note assistant. Whether you’re in a meeting, brainstorming, or on the go, Mumble Note helps…"
+    },
+    {
       "id": "wgXjVEh8",
       "name": "Mume VPN",
       "categories": [
@@ -6762,6 +6880,15 @@
       "summary": "A Chan Reader written in Flutter"
     },
     {
+      "id": "ovS85vhw",
+      "name": "Nero Lens - AI Photo Enhancer",
+      "categories": [
+        "ai",
+        "photo"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/9f/99/4f/9f994f13-361e-faba-5104-0338705d8aab/AppIcon-0-0-1x_U007emarketing-0-8-85-220.jpeg/152x152ia-80.png"
+    },
+    {
       "id": "5Mh4hVpS",
       "name": "NetNewsWire",
       "categories": [
@@ -6905,6 +7032,18 @@
       ],
       "archived": true,
       "archiveRevision": "c35d26eca53817d86cccbd05cebd24bc3e963f2e"
+    },
+    {
+      "id": "APFBMqRW",
+      "name": "Notability: AI Notes & Study",
+      "categories": [
+        "ai",
+        "productivity",
+        "audio",
+        "education"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/d0/54/a4/d054a4ff-1f82-72c4-221f-77e8b8f20eb5/AppIcon-0-0-1x_U007epad-0-1-0-0-sRGB-0-85-220.png/152x152ia-80.png",
+      "summary": "Bring ideas to life with Notability! Download for free and enjoy the powerful, yet wonderfully simple note-taking experience. You will quickly see why we’re Apple Editor’s Choice! From class to exams—Notability has you covered. Our…"
     },
     {
       "id": "md5HRQKd",
@@ -7544,6 +7683,16 @@
       "archiveRevision": "c35d26eca53817d86cccbd05cebd24bc3e963f2e"
     },
     {
+      "id": "C3nYXZ7W",
+      "name": "Pal Again",
+      "categories": [
+        "audio",
+        "finance"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/5c/fc/23/5cfc23e1-1093-2c34-c43c-abcda1511c25/AppIcon-0-0-1x_U007epad-0-1-85-220.png/152x152ia-80.png",
+      "summary": "We test for errors and issues, as well as for compatibility with various devices."
+    },
+    {
       "id": "ZkRM0dla",
       "name": "Palette Cam",
       "categories": [
@@ -7925,6 +8074,23 @@
       "archiveRevision": "c35d26eca53817d86cccbd05cebd24bc3e963f2e"
     },
     {
+      "id": "wW4FGDJU",
+      "name": "PocketMind, Private & Local AI",
+      "categories": [
+        "ai"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/66/cd/34/66cd349a-6e56-91fc-0c24-cd56e112f62b/AppIcon-0-0-1x_U007epad-0-1-85-220.png/152x152ia-80.png",
+      "summary": "PocketMind - Your Personal Private & Local AI Companion Unlock the power of AI privately and locally on your own device. Optionally connect to powerful public or private AI servers, right from your pocket! Chat with Top Open-Source…"
+    },
+    {
+      "id": "B3KE74MS",
+      "name": "PocketPal AI",
+      "categories": [
+        "ai"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/03/8f/61/038f6159-023d-57a5-3798-2fc12bc04bc6/AppIcon-0-0-1x_U007epad-0-1-85-220.png/152x152ia-80.png"
+    },
+    {
       "id": "4qfWwXvP",
       "name": "Pockity",
       "categories": [
@@ -7934,6 +8100,15 @@
       "archiveRevision": "024cbcd9e7f307511394d1389f2bd86da0cdaeed"
     },
     {
+      "id": "y8zpsf0p",
+      "name": "Podcast Republic - Podcast App",
+      "categories": [
+        "audio"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/bb/ae/d7/bbaed701-c0a7-0273-bc2b-b443c0f954d8/app_icon_compose-0-1x_U007epad-0-1-85-220-0.png/152x152ia-80.png",
+      "summary": "Podcast Republic serves 2M+ podcasts and 500M+ episodes worldwide everyday! Podcast Republic makes it easier for you to manage your podcasts, online radio streaming, audio books and RSS news & blog feeds within a single app, full of…"
+    },
+    {
       "id": "P5sgoCky",
       "name": "Podcat",
       "categories": [
@@ -7941,6 +8116,25 @@
       ],
       "archived": true,
       "archiveRevision": "86d1597704b435fe7bcafb1ada8c1b0e79e56ac3"
+    },
+    {
+      "id": "SuMc5gDA",
+      "name": "Podcatcher: Podcast App",
+      "categories": [
+        "audio"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/91/e2/8f/91e28fb9-2264-d798-14a1-55b696f01c9e/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/152x152ia-80.png"
+    },
+    {
+      "id": "7h14gGwU",
+      "name": "Podwise: Podcasts, Notes, AI",
+      "categories": [
+        "ai",
+        "productivity",
+        "audio"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/2c/15/df/2c15df95-247e-404a-acba-57573f963007/AppIcon-0-0-1x_U007epad-0-1-85-220.png/152x152ia-80.png",
+      "summary": "PodwiseAI is an app that helps users quickly gather information from podcasts. Users can search for podcasts of interest in PodwiseAI, then utilize AI capabilities to convert episodes into transcripts and extract summaries, outlines,…"
     },
     {
       "id": "lbhsX2dY",
@@ -8029,6 +8223,16 @@
       ],
       "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/49/f5/71/49f571cc-d170-21f5-8a5a-3dbced63d211/AppIcon-0-0-1x_U007epad-0-1-P3-85-220.png/152x152ia-80.png",
       "summary": "Prismatic is a lightweight client for PhotoPrism, which is a self-hosted & AI-powered photo and video management system. Using Prismatic, you can: - Browse all photos on your PhotoPrism server, and inspect their metadata (videos are…"
+    },
+    {
+      "id": "tZHf41YA",
+      "name": "Privacy AI Offline Chat Bot",
+      "categories": [
+        "ai",
+        "social"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/42/b2/56/42b25677-923b-ca2a-e635-47614ec37578/AppIcon_new-0-0-1x_U007epad-0-1-85-220.png/152x152ia-80.png",
+      "summary": "No Internet? No Problem! Privacy AI Works Anywhere, Anytime! Privacy AI is a revolutionary local AI chatbot for iOS that ensures your data remains safe and private by working entirely offline. Your information never leaves your…"
     },
     {
       "id": "oKib5JOq",
@@ -9105,6 +9309,24 @@
       "archiveRevision": "c35d26eca53817d86cccbd05cebd24bc3e963f2e"
     },
     {
+      "id": "LwqFyO6L",
+      "name": "Shortwave - AI Email",
+      "categories": [
+        "ai",
+        "productivity"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/e9/c7/78/e9c778f4-5f5f-b675-8e2c-c4a113923b94/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/152x152ia-80.png"
+    },
+    {
+      "id": "6Abrt6K6",
+      "name": "Shott – Screenshot Editor",
+      "categories": [
+        "photo"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/10/e3/03/10e30366-ae48-e240-8acf-2c540d038a7a/AppIcon-0-0-1x_U007epad-0-1-0-85-220.png/152x152ia-80.png",
+      "summary": "Shott turns a raw iPhone screenshot into something you are happy to share. Pick a screenshot, add a backdrop, hide what is private, and copy it. I built Shott for myself because I wanted a quick, private screenshot editor on my…"
+    },
+    {
       "id": "5MqUeG59",
       "name": "ShoutLine!",
       "categories": [
@@ -9508,6 +9730,17 @@
       ],
       "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/f7/b1/35/f7b135f2-998b-f732-872f-c334475c8071/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/152x152ia-80.png",
       "summary": "RemoteMesh is based on Resight's new AR design tool for businesses. The App has 2 modes of operation: scanner and controller which are designed to be run on two separate devices. The default mode is \"Scanner\" and when active it scans…"
+    },
+    {
+      "id": "97xA26bK",
+      "name": "Sparetext",
+      "categories": [
+        "ai",
+        "tools",
+        "social"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/10/b3/ce/10b3ce26-01be-f83f-eb4f-7dfd7a166ee3/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/152x152ia-80.png",
+      "summary": "Sparetext turns this iPhone into an SMS gateway for scripts and AI agents. Texts you queue from the Sparetext dashboard, the API or an AI agent go out from this iPhone's own number. iOS doesn't let apps send texts by themselves, so…"
     },
     {
       "id": "ij8KlPCA",
@@ -10716,6 +10949,15 @@
       "summary": "A trillion has landed in your account. Nobody will tell you why. By Sunday midnight, it must be spent. Start in London on Monday morning. Choose extraordinary purchases, put the right people on the job and get the deals completed…"
     },
     {
+      "id": "Ex9SVWEV",
+      "name": "Triplo AI",
+      "categories": [
+        "ai",
+        "travel"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/aa/05/0f/aa050f06-313a-47bb-3958-76c703a5760b/AppIcon-0-0-1x_U007epad-0-1-85-220.png/152x152ia-80.png"
+    },
+    {
       "id": "u4DHLMj1",
       "name": "tripmind",
       "categories": [
@@ -10794,6 +11036,15 @@
       ],
       "archived": true,
       "archiveRevision": "c35d26eca53817d86cccbd05cebd24bc3e963f2e"
+    },
+    {
+      "id": "bLIJKPaK",
+      "name": "Tuna: Online Radio",
+      "categories": [
+        "audio"
+      ],
+      "iconURL": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/d2/b5/6f/d2b56fd1-286b-db08-5050-258cf90533ca/AppIcon-0-0-1x_U007epad-0-1-85-220.png/152x152ia-80.png",
+      "summary": "Tuna is Online Radio Player for all your Apple devices. - Beautiful player with colorful covers recognizes playing songs, which you can share with friends or add to Apple Music. - Choose a station from one of dozens of genres,…"
     },
     {
       "id": "dqMoJObA",

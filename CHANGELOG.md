@@ -1,5 +1,10 @@
 # Versionshinweise
 
+## 1.5.1 · 7. Dezember 2026
+
+- Weitere direkt bei Apple geprüfte iPhone-Einladungen, darunter PocketPal AI, Shortwave und Podwise.
+- Mehr als 1.500 Einladungen inklusive Archiv. Alle bisherigen Einträge bleiben unverändert.
+
 ## 1.5 · 7. Dezember 2026
 
 - Neuer Live-Tab für offene Plätze, bestätigte Statuswechsel und geprüfte Einladungen.
